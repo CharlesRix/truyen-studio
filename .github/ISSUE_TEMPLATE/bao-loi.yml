@@ -29,7 +29,7 @@ body:
     attributes:
       label: Phiên bản và cách chạy
       description: Số phiên bản ở cuối ngăn Hướng dẫn trong app. Mở phiếu từ trong app thì ô này được điền sẵn.
-      placeholder: "0.2.0, bản exe"
+      placeholder: "0.3.0, bản exe"
     validations:
       required: true
   - type: input

@@ -26,6 +26,9 @@ export interface StorageUsage {
 export interface DictFile {
   name: string;
   text: string;
+  /** Dung lượng khi file chỉ được liệt kê, chưa tải. */
+  size?: number;
+  skipped?: boolean;
 }
 
 /** Môi trường chứa: danh sách truyện, dữ liệu dùng chung, bộ từ điển gốc. */
@@ -37,7 +40,8 @@ export interface Host {
   getGlobal(key: string): Promise<string | undefined>;
   setGlobal(key: string, text: string | undefined): Promise<void>;
   listGlobal(prefix: string): Promise<string[]>;
-  baseDicts(progress?: (label: string, done: number, total: number) => void): Promise<DictFile[]>;
+  /** Bộ từ điển gốc; file mà `want` không nhận thì chỉ được liệt kê (skipped), không tải. */
+  baseDicts(progress?: (label: string, done: number, total: number) => void, want?: (name: string) => boolean): Promise<DictFile[]>;
   usage?(): Promise<StorageUsage>;
   persist?(): Promise<boolean>;
 }
@@ -88,8 +92,8 @@ export class MemHost implements Host {
   async listGlobal(prefix: string) {
     return [...this.global.keys()].filter((k) => k.startsWith(prefix)).sort();
   }
-  async baseDicts() {
-    return this.dicts;
+  async baseDicts(_progress?: unknown, want: (name: string) => boolean = () => true): Promise<DictFile[]> {
+    return this.dicts.map((f) => (want(f.name) ? f : { name: f.name, text: '', size: f.text.length, skipped: true }));
   }
 }
 

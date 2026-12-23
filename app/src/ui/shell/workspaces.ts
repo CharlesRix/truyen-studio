@@ -79,12 +79,14 @@ export function buildLayout(dv: DockviewApi, ws: WorkspaceId) {
     text('raw');
     text(midLayer, 'L:raw');
     text(target, 'L:' + midLayer);
-    text('hv', 'L:raw', 'below');
-    text('vpall', 'L:hv', 'within', true);
+    // Truyện tiếng Anh không có lớp phiên âm.
+    const under = layers.some((l) => l.kind === 'hv') ? 'hv' : 'vpall';
+    text(under, 'L:raw', 'below');
+    if (under === 'hv') text('vpall', 'L:hv', 'within', true);
     for (const l of others) if (l !== mid) text(l.id, 'L:' + midLayer, 'within', true);
     if (mid) text('vp', 'L:' + midLayer, 'within', true);
     tool('lookup', 'L:' + target, 'below');
-    height('L:hv', 0.32);
+    height('L:' + under, 0.32);
     height('lookup', 0.32);
   } else if (ws === 'soat') {
     tool('review');

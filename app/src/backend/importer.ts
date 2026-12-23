@@ -1,6 +1,7 @@
 // Nhập raw và bản dịch có sẵn vào truyện.
-import { alignParagraphs, applyAlignment, dropHanLines } from '../core/align/align';
-import { chapterNoFromName, splitChapters, type RawChapter } from '../core/import/chapters';
+import { alignParagraphs, applyAlignment, dropSourceLines } from '../core/align/align';
+import { chapterNoFromName, foreignHeading, splitChapters, unwrapLines, type RawChapter } from '../core/import/chapters';
+import { detectLang, LANG_INFO, layersFor, type Lang } from '../core/lang/lang';
 import { splitParagraphs } from '../core/text';
 import type { Chapter } from '../core/types';
 import { baseName, isDocName, readDocument, sortDocs, stem, type Src } from './docs';
@@ -10,7 +11,12 @@ export type Progress = (label: string, done: number, total: number) => void;
 
 export function viTitle(title: string, no: number): string {
   const m = /^第\s*([零〇一二两三四五六七八九十百千0-9０-９]+)\s*章\s*(.*)$/.exec(title);
-  return m ? `Chương ${no}` : title;
+  if (m) return `Chương ${no}`;
+  const f = foreignHeading(title);
+  if (!f) return title;
+  const head = { no: `Chương ${no}`, pro: 'Mở đầu', epi: 'Vĩ thanh', side: 'Ngoại truyện' }[f.part];
+  // Tên chương tiếng Anh vẫn đọc được trong danh sách; tiếng Hàn thì bỏ như tiếng Trung.
+  return f.name && /^[\x00-\u024f\u2010-\u2026]+$/.test(f.name) ? `${head}: ${f.name}` : head;
 }
 
 export interface ImportResult {
@@ -23,13 +29,16 @@ export interface ImportResult {
  * mode 'file' = mỗi file một chương, số chương lấy từ tên file nếu có.
  * File được đọc lần lượt nên nhập hàng nghìn file cũng không ngốn bộ nhớ.
  */
-export async function importRaw(store: ProjectStore, srcs: Src[], mode: 'auto' | 'file' = 'auto', progress?: Progress): Promise<ImportResult> {
+export async function importRaw(store: ProjectStore, srcs: Src[], mode: 'auto' | 'file' = 'auto', progress?: Progress, want?: Lang): Promise<ImportResult> {
   const notes: string[] = [];
   const ids: number[] = [];
   const files = sortDocs(srcs.filter((s) => isDocName(s.name)));
   if (srcs.length && !files.length) notes.push('Không có file .txt/.docx/.doc/.md nào trong phần đã chọn.');
   const taken = new Set(store.project.chapters.map((c) => c.id));
   let next = store.project.chapters.reduce((m, c) => Math.max(m, c.id), 0) + 1;
+  let lang: Lang | null = want ?? (store.project.chapters.length ? (store.project.settings.lang ?? 'zh') : null);
+  if (want) setLang(store, want);
+  let warned = false;
   let done = 0;
   for (const file of files) {
     progress?.('Đang nhập raw', done++, files.length);
@@ -41,6 +50,15 @@ export async function importRaw(store: ProjectStore, srcs: Src[], mode: 'auto' |
       notes.push(`${name}: ${(e as Error).message}`);
       continue;
     }
+    const seen = detectLang(text);
+    if (!lang && seen) {
+      setLang(store, (lang = seen));
+      if (seen !== 'zh') notes.push(`Nhận ra truyện ${LANG_INFO[seen].name}. Nếu sai, đổi ở Cài đặt → Truyện này → Ngôn ngữ gốc.`);
+    } else if (lang && seen && seen !== lang && !warned) {
+      warned = true;
+      notes.push(`${name}: có vẻ là ${LANG_INFO[seen].name}, trong khi truyện đang đặt ${LANG_INFO[lang].name}. Đổi ở Cài đặt → Truyện này → Ngôn ngữ gốc.`);
+    }
+    if ((lang ?? seen) === 'en') text = unwrapLines(text);
     let chapters: RawChapter[];
     const noFromName = chapterNoFromName(name);
     if (mode === 'file') {
@@ -64,17 +82,23 @@ export async function importRaw(store: ProjectStore, srcs: Src[], mode: 'auto' |
   return { chapters: ids, notes };
 }
 
+/** Đặt ngôn ngữ gốc của truyện và đổi nhãn các lớp theo đó. */
+export function setLang(store: ProjectStore, lang: Lang) {
+  store.project.settings.lang = lang;
+  store.project.layers = layersFor(lang, store.project.layers);
+}
+
 /** Nhập một bản dịch vào lớp `layer` của chương `chapterId`, tự căn đoạn. */
 export async function importLayerText(store: ProjectStore, chapterId: number, layer: string, text: string, save = true): Promise<string | null> {
   const ch = await store.loadChapter(chapterId);
   let paras = splitParagraphs(text);
   let note: string | null = null;
-  const cleaned = dropHanLines(paras);
+  const raw = ch.segs.map((s) => s.raw);
+  const cleaned = dropSourceLines(paras, raw);
   if (cleaned.length !== paras.length && cleaned.length >= paras.length * 0.3) {
-    note = `chương ${chapterId}: bỏ ${paras.length - cleaned.length} dòng tiếng Trung lẫn trong bản dịch`;
+    note = `chương ${chapterId}: bỏ ${paras.length - cleaned.length} dòng bản gốc lẫn trong bản dịch`;
     paras = cleaned;
   }
-  const raw = ch.segs.map((s) => s.raw);
   const names: Array<[string, string]> = [...store.names.entries()].map(([k, v]) => [k, v.split('/')[0]]);
   const units = alignParagraphs(raw, paras, names);
   applyAlignment(ch.segs, paras, units, layer);

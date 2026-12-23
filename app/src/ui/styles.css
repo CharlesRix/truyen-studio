@@ -32,6 +32,8 @@
   --zh: 'Noto Sans SC', 'Source Han Sans SC', 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   color-scheme: light;
 }
+:root[data-src='ko'] { --zh: 'Noto Sans KR', 'Source Han Sans KR', 'Noto Sans CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+:root[data-src='en'] { --zh: var(--ui); }
 :root[data-theme='dark'] {
   --canvas: #0c1f1d;
   --panel: #142c29;
@@ -89,6 +91,7 @@ input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
 input[type='color']::-webkit-color-swatch { border: 0; }
 
 .zh { font-family: var(--zh); }
+:root[data-src='ko'] :is(.zh, .segs.lang-zh, .ln-raw .seg) { word-break: keep-all; overflow-wrap: anywhere; }
 .muted { color: var(--muted); }
 .small { font-size: 12.5px; }
 .tnum { font-variant-numeric: tabular-nums; }

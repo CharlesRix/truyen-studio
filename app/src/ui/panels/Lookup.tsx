@@ -1,14 +1,17 @@
-// Tra cứu: nghĩa từ các từ điển, thêm Name/VietPhrase/chú thích, hỏi AI.
+// Tra cứu: nghĩa từ các từ điển, thêm tên riêng/cụm riêng/chú thích, hỏi AI.
 import { useEffect, useState } from 'react';
+import { LANG_INFO } from '../../core/lang/lang';
 import { api, type LookupEntry, type ScopedNote } from '../api';
 import { newNote } from '../notes';
-import { run, useStore } from '../store';
+import { run, useLang, useStore } from '../store';
 
 type AiResult = { hanviet?: string; pinyin?: string; meaning?: string; in_context?: string; suggestions?: string[]; note?: string; raw?: string };
 
 export function Lookup() {
   const query = useStore((s) => s.lookup);
   const hasProject = useStore((s) => !!s.proj);
+  const lang = useLang();
+  const vpName = lang === 'zh' ? 'VietPhrase' : 'Cụm từ';
   const [q, setQ] = useState('');
   const [hv, setHv] = useState('');
   const [entries, setEntries] = useState<LookupEntry[]>([]);
@@ -34,7 +37,7 @@ export function Lookup() {
     setGl(r.glossary ?? []);
     // Mặc định khoá để thêm: cụm khớp dài nhất, giá trị: Hán Việt viết hoa.
     const first = r.entries.find((e) => e.dict !== 'CC-CEDICT' && e.dict !== 'Phiên âm');
-    const k = first && first.key.length > 1 ? first.key : t.length <= 6 ? t : t.slice(0, 2);
+    const k = r.lang !== 'zh' ? r.key : first && first.key.length > 1 ? first.key : t.length <= 6 ? t : t.slice(0, 2);
     setKey(k);
     setVal('');
   };
@@ -54,10 +57,12 @@ export function Lookup() {
   }, [key]);
   const title = (s: string) => s.replace(/(^|\s)(\p{L})/gu, (_, a, b) => a + b.toLocaleUpperCase('vi'));
 
+  /** Tên tiếng Anh thường giữ nguyên; tên Hán, Hàn lấy theo phiên âm. */
+  const suggest = title(keyHv) || (lang === 'en' ? key : '');
   const add = async (dict: 'names' | 'vp') => {
-    const value = val.trim() || (dict === 'names' ? title(keyHv) : keyHv);
+    const value = val.trim() || (dict === 'names' ? suggest : keyHv);
     if (!key || !value) return;
-    const r = await run(() => api.setDict(dict, key, value), `Đã thêm ${key} = ${value} vào ${dict === 'names' ? 'Names' : 'VietPhrase'} của truyện.`);
+    const r = await run(() => api.setDict(dict, key, value), `Đã thêm ${key} = ${value} vào ${dict === 'names' ? 'Tên riêng' : vpName} của truyện.`);
     if (r) {
       const st = useStore.getState();
       st.patchProject({ names: r.names, vp: r.vp });
@@ -68,7 +73,7 @@ export function Lookup() {
   /** Mở hộp thoại sổ tay, điền sẵn cụm đang tra, vị trí đang đứng và kết quả AI nếu có. */
   const addNote = () => {
     if (!key) return;
-    newNote(key, val.trim() || title(keyHv), {
+    newNote(key, val.trim() || suggest, {
       hv: keyHv,
       ...(ai?.meaning ? { meaning: ai.meaning } : {}),
       ...(ai?.in_context ? { context: ai.in_context } : {}),
@@ -90,11 +95,11 @@ export function Lookup() {
   return (
     <div className="panel lookup">
       <div className="panel-bar">
-        <input className="grow zh" placeholder="Gõ hoặc dán chữ Hán" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && load(q)} />
+        <input className="grow zh" placeholder={`Gõ hoặc dán ${LANG_INFO[lang].term}`} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && load(q)} />
         <button className="btn sm" onClick={() => load(q)}>Tra</button>
       </div>
       <div className="scroll pad">
-        {!q && <p className="muted">Bấm vào một từ ở dòng Trung, Hán Việt hoặc VietPhrase để xem nghĩa. Bôi đen chữ Hán ở dòng Trung để tra cả cụm.</p>}
+        {!q && <p className="muted">Bấm vào một từ ở dòng {LANG_INFO[lang].tag.raw} hoặc {LANG_INFO[lang].tag.vp} để xem nghĩa. Bôi đen ở dòng {LANG_INFO[lang].tag.raw} để tra cả cụm.</p>}
         {q && (
           <>
             <div className="lk-head">
@@ -103,12 +108,12 @@ export function Lookup() {
             </div>
             {hasProject && (
               <div className="lk-add">
-                <input className="zh" value={key} onChange={(e) => setKey(e.target.value)} title="Cụm chữ Hán" />
+                <input className="zh" value={key} onChange={(e) => setKey(e.target.value)} title="Cụm trong bản gốc" />
                 <span>=</span>
-                <input className="grow" value={val} onChange={(e) => setVal(e.target.value)} placeholder={keyHv ? title(keyHv) : 'nghĩa tiếng Việt'} />
+                <input className="grow" value={val} onChange={(e) => setVal(e.target.value)} placeholder={suggest || 'nghĩa tiếng Việt'} />
                 <div className="row">
                   <button className="btn sm primary" onClick={() => add('names')} title="Thêm vào Names của truyện (ưu tiên cao nhất khi dịch)">+ Name</button>
-                  <button className="btn sm" onClick={() => add('vp')} title="Thêm vào VietPhrase của truyện">+ VietPhrase</button>
+                  <button className="btn sm" onClick={() => add('vp')} title="Thêm vào từ điển cụm của truyện">+ {vpName}</button>
                   <button className="btn sm" onClick={addNote} title="Ghi vào sổ tay từ điển của bạn: nghĩa, ghi chú, chương đang đọc (kèm kết quả AI nếu có)">＋ Sổ tay</button>
                   <button className="btn sm" onClick={askAi} disabled={aiBusy}>{aiBusy ? 'Đang hỏi AI…' : 'Hỏi AI'}</button>
                 </div>

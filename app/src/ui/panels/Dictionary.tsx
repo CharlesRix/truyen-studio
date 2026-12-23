@@ -1,14 +1,17 @@
-// Từ điển dịch của truyện: Names, VietPhrase riêng, gợi ý tên riêng. (Ghi chú nằm ở khung "Sổ tay".)
+// Từ điển dịch của truyện: tên riêng, cụm riêng (VietPhrase), gợi ý tên riêng. (Ghi chú nằm ở khung "Sổ tay".)
 import { X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { LANG_INFO } from '../../core/lang/lang';
 import { api } from '../api';
 import { saveFile } from '../files';
-import { run, useStore } from '../store';
+import { run, useLang, useStore } from '../store';
 
 type Tab = 'names' | 'vp' | 'suggest';
 
 export function Dictionary() {
   const proj = useStore((s) => s.proj);
+  const lang = useLang();
+  const vpName = lang === 'zh' ? 'VietPhrase' : 'Cụm từ';
   const [tab, setTab] = useState<Tab>('names');
   const [q, setQ] = useState('');
   const [k, setK] = useState('');
@@ -19,7 +22,7 @@ export function Dictionary() {
     if (!proj || tab === 'suggest') return [];
     const src = tab === 'names' ? proj.names : proj.vp;
     const t = q.trim().toLowerCase();
-    return t ? src.filter(([a, b]) => a.includes(t) || b.toLowerCase().includes(t)) : src;
+    return t ? src.filter(([a, b]) => a.toLowerCase().includes(t) || b.toLowerCase().includes(t)) : src;
   }, [proj, tab, q]);
 
   if (!proj) return <div className="pane-empty">Chưa mở truyện.</div>;
@@ -44,7 +47,7 @@ export function Dictionary() {
     <div className="panel" data-guide="dict">
       <div className="tabs">
         <button className={tab === 'names' ? 'on' : ''} onClick={() => setTab('names')}>Tên riêng ({proj.names.length})</button>
-        <button className={tab === 'vp' ? 'on' : ''} onClick={() => setTab('vp')}>VietPhrase ({proj.vp.length})</button>
+        <button className={tab === 'vp' ? 'on' : ''} onClick={() => setTab('vp')}>{vpName} ({proj.vp.length})</button>
         <button className={tab === 'suggest' ? 'on' : ''} onClick={() => setTab('suggest')}>Gợi ý tên</button>
       </div>
       {tab !== 'suggest' && (
@@ -58,13 +61,13 @@ export function Dictionary() {
         {tab !== 'suggest' && (
           <>
             <div className="row add-row">
-              <input className="zh" placeholder="chữ Hán" value={k} onChange={(e) => setK(e.target.value)} />
+              <input className="zh" placeholder={LANG_INFO[lang].term} value={k} onChange={(e) => setK(e.target.value)} />
               <span>=</span>
               <input className="grow" placeholder="tiếng Việt (nhiều nghĩa cách nhau bằng /)" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
               <button className="btn sm primary" disabled={!k.trim() || !v.trim()} onClick={add}>Thêm</button>
             </div>
             <p className="muted small">
-              {tab === 'names' ? 'Tên riêng của truyện luôn thắng mọi từ điển khác khi dịch.' : 'VietPhrase của truyện được ưu tiên hơn VietPhrase chung khi cụm dài bằng hoặc hơn.'} Sửa trực tiếp trong ô rồi rời ô để lưu.
+              {tab === 'names' ? 'Tên riêng của truyện luôn thắng mọi từ điển khác khi dịch.' : lang === 'zh' ? 'VietPhrase của truyện được ưu tiên hơn VietPhrase chung khi cụm dài bằng hoặc hơn.' : 'Cụm từ của truyện được ưu tiên hơn từ điển chung.'} Sửa trực tiếp trong ô rồi rời ô để lưu.
             </p>
             <table className="tbl">
               <tbody>
@@ -83,7 +86,7 @@ export function Dictionary() {
         )}
         {tab === 'suggest' && (
           <>
-            <p className="muted small">Quét toàn bộ raw, tìm các cụm 2–4 chữ hay đứng trước động từ nói/nghĩ mà chưa có trong từ điển — thường là tên nhân vật.</p>
+            <p className="muted small">Quét toàn bộ raw, tìm {lang === 'zh' ? 'các cụm 2–4 chữ hay đứng trước động từ nói/nghĩ mà chưa có trong từ điển' : lang === 'en' ? 'các từ viết hoa giữa câu lặp lại nhiều lần' : 'các cụm lặp lại nhiều lần mà không có trong từ điển'} — thường là tên nhân vật.</p>
             <button className="btn sm" onClick={async () => setCands((await run(() => api.nameCandidates()))?.candidates ?? [])}>Quét tên riêng</button>
             {cands && !cands.length && <p className="muted">Không thấy cụm nào đáng ngờ.</p>}
             <table className="tbl">
@@ -91,9 +94,9 @@ export function Dictionary() {
                 {cands?.map((c) => (
                   <tr key={c.zh}>
                     <td className="zh">{c.zh}</td>
-                    <td>{title(c.hv)}</td>
+                    <td>{title(c.hv) || c.zh}</td>
                     <td className="muted">{c.count} lần</td>
-                    <td><button className="btn sm" onClick={() => (setEntry('names', c.zh, title(c.hv)), setCands(cands.filter((x) => x.zh !== c.zh)))}>+ Tên riêng</button></td>
+                    <td><button className="btn sm" onClick={() => (setEntry('names', c.zh, title(c.hv) || c.zh), setCands(cands.filter((x) => x.zh !== c.zh)))}>+ Tên riêng</button></td>
                   </tr>
                 ))}
               </tbody>

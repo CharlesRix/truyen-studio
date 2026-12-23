@@ -5,6 +5,10 @@ import { buildLayer, DictSet, firstMeaning } from '../core/dict/dictset';
 import { lintChapter, nameCandidates, type LintOptions } from '../core/edit/lint';
 import { findInChapter, replaceProposals, type ReplaceSpec } from '../core/edit/replace';
 import { hanviet, layout, piecesToText, tokenize, tokenizeHanViet, translate, type Tok } from '../core/engine/translate';
+import { POS_LABEL, type Sense } from '../core/lang/entry';
+import { lookupEn, nameCandidatesEn } from '../core/lang/en';
+import { headKo, lookupKo, nameCandidatesKo, readingKo, romanize } from '../core/lang/ko';
+import { detectLang, hasForeign, hasHangul, LANGS, layersFor, rawIncludes, type Lang } from '../core/lang/lang';
 import { layerGroups } from '../core/project/groups';
 import { addressProposals, analyzeChapter, applyEdits, thirdPersonProposals } from '../core/pronoun/proposals';
 import {
@@ -32,7 +36,7 @@ import { decodeText } from '../core/import/decode';
 import { escapeRegExp, hasHan } from '../core/text';
 import type { AppSettings, Chapter, GlossaryEntry, Issue, LayerDef, Proposal, Segment } from '../core/types';
 import { AI_PRESETS, aiAnalyzeChapter, aiLookup, chat, listModels } from './ai';
-import { buildDictSet, ROLE_LABEL, roleOf } from './dicts';
+import { buildDictSet, langsOf, ROLE_LABEL, roleOf, usedBy } from './dicts';
 import { baseName, expandZips, extOf, isDocName, readDocument, type Src } from './docs';
 import {
   addCharSheets,
@@ -101,6 +105,12 @@ function toSrc(f: FileLike): Src {
   };
 }
 
+interface LookupEntry {
+  dict: string;
+  key: string;
+  value: string;
+}
+
 type Ctx = { params: Record<string, string>; query: Record<string, string>; body: any };
 type Handler = (ctx: Ctx) => Promise<unknown> | unknown;
 
@@ -111,10 +121,14 @@ interface ParsedTables {
 
 export class Service {
   private settings: AppSettings = structuredClone(DEFAULT_SETTINGS);
-  private dict = new DictSet();
+  /** Mỗi ngôn ngữ một bộ từ điển; tiếng Trung nạp khi mở app, Anh/Hàn chỉ nạp khi cần. */
+  private sets: Partial<Record<Lang, DictSet>> = {};
+  private loading: Partial<Record<Lang, Promise<void>>> = {};
+  /** Ngôn ngữ của truyện đang mở. */
+  private lang: Lang = 'zh';
   private dictReady = false;
-  private dictError = '';
-  private dictFiles: Array<{ name: string; role: string; size: number; user: boolean; off: boolean }> = [];
+  private dictErrors: Partial<Record<Lang, string>> = {};
+  private dictFiles: Array<{ name: string; role: string; size: number; user: boolean; off: boolean; langs: Lang[]; loaded: boolean }> = [];
   private store: ProjectStore | null = null;
   private notebook: GlossaryEntry[] = [];
   private convCache = new Map<number, Conv[]>();
@@ -163,25 +177,52 @@ export class Service {
     this.emit({ label: '', done: 0, total: 0 });
   }
 
+  private get dict(): DictSet {
+    return (this.sets[this.lang] ??= buildDictSet([], this.lang));
+  }
+
+  /** Nạp lại toàn bộ (khi thêm, gỡ, bật, tắt file): tiếng Trung và ngôn ngữ của truyện đang mở. */
   private async loadDicts() {
     this.dictReady = false;
+    this.sets = {};
+    this.loading = {};
+    for (const l of new Set<Lang>(['zh', this.lang])) await this.ensureLang(l);
+    this.applyProjectLayers();
+    this.dictReady = true;
+    this.finish();
+  }
+
+  /** Nạp bộ từ điển của một ngôn ngữ nếu chưa có. */
+  private ensureLang(lang: Lang): Promise<void> {
+    return (this.loading[lang] ??= this.loadLang(lang));
+  }
+
+  private async loadLang(lang: Lang) {
     try {
       const user: Array<{ name: string; text: string }> = [];
       for (const key of await this.host.listGlobal('dict/')) user.push({ name: key.slice(5), text: (await this.host.getGlobal(key)) ?? '' });
-      const base = await this.host.baseDicts(this.progress);
+      const base = await this.host.baseDicts(this.progress, (name) => usedBy(name, lang));
       const off = new Set(this.settings.dictOff);
+      const was = new Set(this.dictFiles.filter((f) => f.loaded && !f.user && f.langs.some((l) => this.sets[l])).map((f) => f.name));
       this.dictFiles = [
-        ...user.map((f) => ({ name: f.name, role: roleOf(f.name) ?? '', size: f.text.length, user: true, off: false })),
-        ...base.map((f) => ({ name: f.name, role: roleOf(f.name) ?? '', size: f.text.length, user: false, off: off.has(f.name) })),
+        ...user.map((f) => ({ name: f.name, role: roleOf(f.name) ?? '', size: f.text.length, user: true, off: false, langs: langsOf(f.name), loaded: true })),
+        ...base.map((f) => ({ name: f.name, role: roleOf(f.name) ?? '', size: f.size ?? f.text.length, user: false, off: off.has(f.name), langs: langsOf(f.name), loaded: !f.skipped || was.has(f.name) })),
       ];
       // Từ điển người dùng nạp thêm đứng trước nên thắng bộ gốc khi trùng khoá.
-      this.dict = buildDictSet([...user, ...base.filter((f) => !off.has(f.name))]);
-      this.dictError = this.dict.vp.map.size ? '' : 'Chưa có từ điển VietPhrase — mở Cài đặt → Từ điển để nạp file VietPhrase.txt.';
+      const set = (this.sets[lang] = buildDictSet([...user, ...base.filter((f) => !f.skipped && !off.has(f.name))], lang));
+      const file = { zh: 'VietPhrase.txt', en: 'EnViet.txt', ko: 'KoViet.txt' }[lang];
+      this.dictErrors[lang] = set.vp.map.size ? '' : `Chưa có ${lang === 'zh' ? 'từ điển VietPhrase' : ROLE_LABEL[lang]} — mở Cài đặt → Từ điển để nạp file ${file}.`;
     } catch (e) {
-      this.dictError = 'Không nạp được từ điển: ' + String((e as Error).message ?? e);
+      delete this.loading[lang];
+      this.dictErrors[lang] = 'Không nạp được từ điển: ' + String((e as Error).message ?? e);
     }
+  }
+
+  /** Đổi bộ từ điển theo ngôn ngữ của truyện đang mở (không mở truyện nào = tiếng Trung). */
+  private async syncLang() {
+    this.lang = this.store?.project.settings.lang ?? 'zh';
+    await this.ensureLang(this.lang);
     this.applyProjectLayers();
-    this.dictReady = true;
     this.finish();
   }
 
@@ -194,8 +235,10 @@ export class Service {
       const m = g.use === 'name' ? names : vp;
       if (!m.has(g.source)) m.set(g.source, g.retained);
     }
+    // Bộ từ điển của ngôn ngữ khác không mang theo tên riêng của truyện này.
+    for (const l of LANGS) if (l !== this.lang && this.sets[l]) this.sets[l].projNames = this.sets[l].projVp = buildLayer('', new Map());
     this.dict.projNames = buildLayer('Names (truyện)', names);
-    this.dict.projVp = buildLayer('VietPhrase (truyện)', vp);
+    this.dict.projVp = buildLayer(this.lang === 'zh' ? 'VietPhrase (truyện)' : 'Cụm riêng (truyện)', this.lang === 'en' ? new Map([...vp].map(([k, v]) => [k.toLowerCase(), v])) : vp);
     this.convCache.clear();
   }
 
@@ -216,7 +259,7 @@ export class Service {
 
   private async openProject(id: string) {
     this.store = await ProjectStore.open(id, this.host.vault(id));
-    this.applyProjectLayers();
+    await this.syncLang();
     await this.touch();
   }
 
@@ -232,6 +275,12 @@ export class Service {
       if (this.convCache.size > 12) this.convCache.delete(this.convCache.keys().next().value!);
     }
     return c;
+  }
+
+  /** Âm Hán Việt (tiếng Hàn: âm Hán Việt của từ gốc Hán hoặc phiên âm Latin). */
+  private reading(text: string): string {
+    if (this.lang === 'ko' && hasHangul(text)) return text.split(/\s+/).filter(Boolean).slice(0, 12).map((w) => readingKo(this.dict, w)).join(' ');
+    return hasHan(text) ? this.dict.hanvietOf(text) : '';
   }
 
   private layerKind(id: string): LayerDef['kind'] {
@@ -289,11 +338,45 @@ export class Service {
     return { names, quoteStyle: s.project.settings.quoteStyle, ellipsis: s.project.settings.ellipsis };
   }
 
+  private glossaryHits(q: string) {
+    const low = q.toLowerCase();
+    const hit = (g: GlossaryEntry) => !!g.source && (low.includes(g.source.toLowerCase()) || g.source.toLowerCase().includes(low));
+    return [
+      ...(this.store?.glossary.filter(hit) ?? []).map((g) => ({ ...g, scope: 'project' as const })),
+      ...this.notebook.filter(hit).map((g) => ({ ...g, scope: 'global' as const })),
+    ].slice(0, 12);
+  }
+
+  /** Tra từ điển Anh/Hàn: đưa về nguyên dạng, mỗi từ loại một mục. `key` là cụm nên lưu khi thêm tên/cụm riêng. */
+  private lookupForeign(lang: 'en' | 'ko', q: string, dict: DictSet) {
+    const entries: LookupEntry[] = [];
+    for (const l of [dict.projNames, dict.projVp])
+      for (const [k, v] of l.map) {
+        const key = lang === 'en' ? k.toLowerCase() : k;
+        if (key === (lang === 'en' ? q.toLowerCase() : q) || (key.length > 1 && (lang === 'en' ? rawIncludes(q.toLowerCase(), key) : q.includes(key)))) entries.push({ dict: l.name, key: k, value: v });
+        if (entries.length >= 20) break;
+      }
+    const found: Array<{ key: string; senses: Sense[] }> = lang === 'en' ? lookupEn(dict, q) : lookupKo(dict, q);
+    for (const { key, senses } of found) {
+      const reading = new Map<string, string>();
+      for (const s of senses) {
+        const hanja = s.hanja.replace(/[가-힣\s]/g, '');
+        if (hanja && !reading.has(hanja)) reading.set(hanja, dict.hanvietOf(hanja));
+        const label = [POS_LABEL[s.pos] || ROLE_LABEL[lang], s.hanja && `${s.hanja}${hanja ? ` ${reading.get(hanja)}` : ''}`].filter(Boolean).join(' · ');
+        entries.push({ dict: label, key, value: s.vi.join('/') });
+      }
+    }
+    const key = entries.find((e) => e.dict === dict.projNames.name && q.includes(e.key))?.key ?? (lang === 'ko' && !/\s/.test(q) ? headKo(dict, q) : q);
+    const hv = lang === 'ko' ? q.split(/\s+/).filter(Boolean).slice(0, 12).map((w) => readingKo(dict, w)).join(' ') : '';
+    return { hv, key, entries };
+  }
+
   private async state() {
     const usage = (await this.host.usage?.().catch(() => undefined)) ?? null;
     return {
       dictReady: this.dictReady,
-      dictError: this.dictError,
+      dictError: this.dictErrors[this.lang] ?? '',
+      lang: this.lang,
       dict: this.dict.stats(),
       dictFiles: this.dictFiles.map((f) => ({ ...f, label: (ROLE_LABEL as Record<string, string>)[f.role] ?? 'không dùng' })),
       open: !!this.store,
@@ -421,16 +504,16 @@ export class Service {
       }
       return this.payload();
     });
-    on('POST', '/api/project/close', () => {
+    on('POST', '/api/project/close', async () => {
       this.store = null;
-      this.applyProjectLayers();
+      await this.syncLang();
       return { ok: true };
     });
     on('POST', '/api/project/delete', async ({ body }) => {
       const id = String(body.id);
       if (this.store?.id === id) {
         this.store = null;
-        this.applyProjectLayers();
+        await this.syncLang();
       }
       await this.host.dropProject(id);
       return this.state();
@@ -449,6 +532,11 @@ export class Service {
       if (b.settings) s.project.settings = { ...s.project.settings, ...b.settings };
       if (b.name) s.project.name = b.name;
       if (b.layers) s.project.layers = b.layers;
+      if (b.settings?.lang) {
+        if (!LANGS.includes(b.settings.lang)) throw new HttpError(400, 'Ngôn ngữ này chưa được hỗ trợ.');
+        s.project.layers = layersFor(b.settings.lang, s.project.layers);
+        await this.syncLang();
+      }
       await s.saveProject();
       await this.touch();
       this.convCache.clear();
@@ -564,15 +652,24 @@ export class Service {
     });
 
     // ----- Dịch nhanh và tra cứu -----
-    on('POST', '/api/translate', ({ body }) => {
-      const paras = String(body.text ?? '').split(/\r?\n/);
-      return { paras: paras.map((p) => ({ raw: p, vp: tokenize(p, this.dict, this.engineOpt()), hv: tokenizeHanViet(p, this.dict) })) };
+    on('POST', '/api/translate', async ({ body }) => {
+      const text = String(body.text ?? '');
+      const lang: Lang = LANGS.includes(body.lang) ? body.lang : (detectLang(text) ?? this.lang);
+      await this.ensureLang(lang);
+      const dict = this.sets[lang] ?? this.dict;
+      return { lang, error: this.dictErrors[lang] ?? '', paras: text.split(/\r?\n/).map((p) => ({ raw: p, vp: tokenize(p, dict, this.engineOpt()), hv: tokenizeHanViet(p, dict) })) };
     });
-    on('GET', '/api/lookup', ({ query }) => {
-      const dict = this.dict;
-      const q = String(query.q ?? '').slice(0, 40);
-      const entries: Array<{ dict: string; key: string; value: string }> = [];
-      if (!q) return { q, hv: '', entries, glossary: [] };
+    on('GET', '/api/lookup', async ({ query }) => {
+      // Chữ Hàn, chữ Hán tự cho biết ngôn ngữ; chữ Latin thì theo truyện đang mở hoặc khung đang hỏi.
+      const text = String(query.q ?? '').trim();
+      const asked = LANGS.includes(query.lang as Lang) ? (query.lang as Lang) : this.lang;
+      const lang: Lang = hasHangul(text) ? 'ko' : hasHan(text) ? 'zh' : asked;
+      if (lang !== this.lang) await this.ensureLang(lang);
+      const dict = this.sets[lang] ?? this.dict;
+      const q = text.slice(0, lang === 'zh' ? 40 : 90);
+      const entries: LookupEntry[] = [];
+      if (!q) return { q, lang, hv: '', key: '', entries, glossary: [] };
+      if (lang !== 'zh') return { q, lang, ...this.lookupForeign(lang, q, dict), glossary: this.glossaryHits(q) };
       const layers = [dict.projNames, dict.projVp, dict.names, dict.vp, dict.pronouns];
       const seen = new Set<string>();
       for (let len = q.length; len >= 1; len--) {
@@ -593,12 +690,7 @@ export class Service {
           if (hv) entries.push({ dict: 'Phiên âm', key, value: hv });
         }
       }
-      const hit = (g: GlossaryEntry) => !!g.source && (q.includes(g.source) || g.source.includes(q));
-      const gl = [
-        ...(this.store?.glossary.filter(hit) ?? []).map((g) => ({ ...g, scope: 'project' as const })),
-        ...this.notebook.filter(hit).map((g) => ({ ...g, scope: 'global' as const })),
-      ].slice(0, 12);
-      return { q, hv: dict.hanvietOf(q), entries, glossary: gl };
+      return { q, lang, key: q, hv: dict.hanvietOf(q), entries, glossary: this.glossaryHits(q) };
     });
     on('POST', '/api/dict', async ({ body }) => {
       const s = this.need();
@@ -622,6 +714,11 @@ export class Service {
         for (const seg of (await s.loadChapter(c.id)).segs) paras.push(seg.raw);
       }
       this.finish();
+      if (this.lang !== 'zh') {
+        const had = (z: string) => s.names.has(z) || s.chars.some((c) => c.zh.includes(z));
+        const list = this.lang === 'en' ? nameCandidatesEn(paras, had) : nameCandidatesKo(paras, dict, had);
+        return { candidates: list.map((c) => ({ ...c, hv: this.lang === 'ko' ? romanize(c.zh, true) : '' })) };
+      }
       const known = (z: string) => s.names.has(z) || dict.names.map.has(z) || dict.vp.map.has(z) || s.chars.some((c) => c.zh.includes(z));
       return { candidates: nameCandidates(paras, known).map((c) => ({ ...c, hv: dict.hanvietOf(c.zh) })) };
     });
@@ -758,7 +855,8 @@ export class Service {
     on('POST', '/api/import/raw', async ({ body }) => {
       const s = this.need();
       const srcs = await expandZips((body.files as FileLike[]).map(toSrc));
-      const res = await importRaw(s, srcs, body.mode ?? 'auto', this.progress);
+      const res = await importRaw(s, srcs, body.mode ?? 'auto', this.progress, LANGS.includes(body.lang) ? body.lang : undefined);
+      await this.syncLang();
       await this.touch();
       return { ...res, project: s.project };
     });
@@ -788,7 +886,7 @@ export class Service {
       let n = 0;
       if (this.layerKind(from) === 'text') n = await copyLayer(s, from, to, ids, overwrite, this.progress);
       else {
-        // Lưu kết quả engine (VietPhrase/Hán Việt) thành văn bản.
+        // Lưu kết quả engine (theo từ điển, Hán Việt) thành văn bản.
         let done = 0;
         for (const id of ids) {
           this.progress('Đang dịch máy', done++, ids.length);
@@ -816,12 +914,12 @@ export class Service {
     on('POST', '/api/ai/lookup', async ({ body }) => {
       const s = this.need();
       const { term, context, current } = body as { term: string; context?: string; current?: string };
-      return { result: await aiLookup(this.settings.ai, term, context ?? '', { chars: s.chars, glossary: [...s.glossary, ...this.notebook], notes: s.project.settings.aiNotes, current }) };
+      return { result: await aiLookup(this.settings.ai, term, context ?? '', { chars: s.chars, glossary: [...s.glossary, ...this.notebook], notes: s.project.settings.aiNotes, current, lang: hasHangul(term) ? 'ko' : hasHan(term) ? 'zh' : this.lang }) };
     });
     on('POST', '/api/ai/analyze', async ({ body }) => {
       const s = this.need();
       const ch = await s.loadChapter(Number(body.chapter));
-      const res = await aiAnalyzeChapter(this.settings.ai, ch, s.chars, s.project.settings.aiNotes);
+      const res = await aiAnalyzeChapter(this.settings.ai, ch, s.chars, s.project.settings.aiNotes, this.lang);
       await s.saveChapter(ch);
       return res;
     });
@@ -867,7 +965,7 @@ export class Service {
       entry.id ||= newId('g');
       entry.created ??= now;
       entry.updated = now;
-      if (!entry.hv && hasHan(entry.source)) entry.hv = this.dict.hanvietOf(entry.source);
+      if (!entry.hv) entry.hv = this.reading(entry.source) || undefined;
       const target = scope === 'project' ? this.need().glossary : this.notebook;
       if (from && from !== scope) {
         if (from === 'project') this.need().glossary = this.need().glossary.filter((g) => g.id !== entry.id);
@@ -896,9 +994,10 @@ export class Service {
       const terms = (body.terms as string[]).map((t) => String(t ?? '').trim()).filter(Boolean);
       if (!terms.length) return { total: 0, chapters: [] };
       const layer = String(body.layer || s.project.settings.targetLayer);
-      const zh = terms.filter(hasHan);
-      const vi = terms.filter((t) => !hasHan(t));
+      const zh = terms.filter(hasForeign);
+      const vi = terms.filter((t) => !hasForeign(t));
       const viRe = vi.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${vi.map(escapeRegExp).join('|')})(?![\\p{L}\\p{N}])`, 'giu') : null;
+      const latinRaw = this.lang === 'en';
       const out: Array<{ ch: number; title: string; count: number; seg: number; snippet: string }> = [];
       let total = 0;
       let done = 0;
@@ -920,7 +1019,13 @@ export class Service {
               p = seg.raw.indexOf(z, p + z.length);
             }
           }
-          if (viRe) {
+          // Truyện tiếng Anh: cụm Latin có thể là cụm gốc, nên tìm trong raw trước.
+          if (viRe && latinRaw)
+            for (const m of seg.raw.matchAll(viRe)) {
+              if (at < 0) at = m.index;
+              n++;
+            }
+          if (viRe && !(latinRaw && n)) {
             const t = seg.t[layer] ?? '';
             viRe.lastIndex = 0;
             let m: RegExpExecArray | null;
@@ -1114,7 +1219,7 @@ export class Service {
           warnings = c.warnings;
         } else {
           const c = t.notes ? { items: t.notes.map((g) => ({ ...g })), warnings: [] } : rowsToNotes(rows, p.cols);
-          for (const g of c.items) if (!g.hv && hasHan(g.source)) g.hv = this.dict.hanvietOf(g.source);
+          for (const g of c.items) if (!g.hv) g.hv = this.reading(g.source) || undefined;
           const m = mergeNotes(noteScope === 'global' ? globNotes : projNotes, c.items, b.mode);
           if (noteScope === 'global') globNotes = m.list;
           else projNotes = m.list;
@@ -1158,7 +1263,7 @@ export class Service {
                   ['Người nói', 'Người nghe', 'Tự xưng', 'Gọi đối phương', 'Từ cần đổi (tự xưng)', 'Từ cần đổi (gọi)', 'Từ chương', 'Đến chương', 'Đang bật', 'Ghi chú'],
                   ...s.address.map((r) => [charName(r.speaker), charName(r.listener), r.self, r.other, r.selfFrom.join(', '), r.otherFrom.join(', '), r.chFrom ?? '', r.chTo ?? '', r.enabled ? 'có' : 'không', r.note ?? '']),
                 ]
-              : [['Chữ Hán', 'Tiếng Việt'], ...(what === 'vp' ? s.vp : s.names).entries()];
+              : [['Bản gốc', 'Tiếng Việt'], ...(what === 'vp' ? s.vp : s.names).entries()];
         const label = { chars: 'nhan-vat', address: 'xung-ho', vp: 'vietphrase', names: 'ten-rieng', all: 'ten-rieng' }[what];
         return { file: { name: `${base}-${label}.csv`, mime: MIME.csv, data: new TextEncoder().encode('﻿' + toCsv(rows)) } satisfies ExportFile };
       }

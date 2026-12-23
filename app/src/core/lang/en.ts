@@ -1,6 +1,6 @@
 // Dịch tiếng Anh theo từ điển: đưa từ về nguyên dạng, khớp cụm dài nhất, chọn nghĩa theo
 // từ loại đoán được và đảo cụm danh từ về trật tự tiếng Việt. Đây là bản nháp để đọc hiểu.
-import type { DictSet } from '../dict/dictset';
+import { longest, type DictSet } from '../dict/dictset';
 import type { Tok, TokKind } from '../engine/translate';
 import { EN_BASE, EN_IRREGULAR } from './en-base';
 import { parseEntry, type Pos, type Sense } from './entry';
@@ -93,6 +93,9 @@ export function lookupEn(d: DictSet, q: string): Array<{ key: string; senses: Se
     }
     if (v === undefined || v.startsWith('@') || seen.has(key.toLowerCase())) return;
     seen.add(key.toLowerCase());
+    // "drew" có mục riêng chép y nguyên của "draw": chỉ hiện một lần.
+    if (seen.has('=' + v)) return;
+    seen.add('=' + v);
     out.push({ key, senses: parseEntry(v) });
   };
   const words = q.replace(/’/g, "'").split(/\s+/).filter(Boolean);
@@ -340,17 +343,23 @@ function tag(items: Item[]) {
       it.v = ['khi', 'như', 'vì'];
       continue;
     }
+    // "so angry" = rất tức giận; "so he left" = vì vậy hắn rời đi.
+    if (it.low === 'so' && next && /^(?:be|mod|v|n)$/.test(prev?.role ?? '') && (hasPos(next, 'a') || hasPos(next, 'd')) && !/^(?:p|name|m|poss|demo)$/.test(next.role) && !(prev!.role === 'n' && hasPos(next, 'n'))) {
+      it.role = 'd';
+      it.v = ['rất', 'quá', 'đến thế'];
+      continue;
+    }
     if (it.low === 'for' && next && (next.role === 'num' || next.role === 'u' || (next.role === 'm' && /^(?:moment|while|second|minute|hour|day|week|month|year|time|night)/.test(items[i + 2]?.low ?? '')))) {
       it.role = 'g';
       it.v = ['trong', 'cho'];
       continue;
     }
-    if (/^(?:before|after|until|since)$/.test(it.low) && clauseAhead(items, i + 1)) {
+    if (/^(?:before|after|until|since)$/.test(it.low) && (clauseAhead(items, i + 1) || /^sun /.test(items[i + 2]?.low ?? ''))) {
       it.role = 'c';
       it.v = [{ before: 'trước khi', after: 'sau khi', until: 'cho đến khi', since: 'từ khi' }[it.low]!];
       continue;
     }
-    if (it.found.key === 'get' && next && !hasPos(next, 'n') && hasPos(next, 'a')) {
+    if (it.found.key === 'get' && next && (next.f === 'r' || !hasPos(next, 'n')) && hasPos(next, 'a')) {
       pick(it, 'v');
       it.v = ['trở nên'];
       if (it.f === 'g' && prev?.role === 'be') {
@@ -386,7 +395,7 @@ function tag(items: Item[]) {
     }
     const p = prev?.role;
     // -ed/-ing đứng trước danh từ sau mạo từ: "the burning tower".
-    const afterDet = p === 'm' || p === 'poss' || p === 'demo' || p === 'a' || p === 'num' || p === 'u';
+    const afterDet = p === 'm' || p === 'poss' || p === 'demo' || (p === 'a' && !/ of$/.test(prev!.low)) || p === 'num' || p === 'u';
     const nextNoun = !!next && next.role !== 'punct' && (hasPos(next, 'n') || next.role === 'name') && next.f !== 'p' && next.f !== 'g';
     const fixed = EN_BASE.get(it.found.key)?.[0]?.pos;
     if (fixed && /^[pgciud]$/.test(fixed) && !(afterDet && hasPos(it, 'n')) && !it.f) {
@@ -407,6 +416,7 @@ function tag(items: Item[]) {
     if (it.f === 'p' || it.f === 'd' || it.f === 'g') {
       // "without warning", "in silence": danh từ khi đứng cuối cụm giới từ.
       if (it.f === 'g' && p === 'g' && (!next || next.role === 'punct') && EN_BASE.get(it.low)?.[0].pos === 'n' && pick(it, 'n')) continue;
+      if (it.f === 'g' && prev && !prev.found && prev.role === 'a' && / of$/.test(prev.low) && pick(it, 'v')) continue;
       if (pick(it, 'v')) {
         if (p === 'be') {
           prev!.v = [it.f === 'g' ? 'đang' : 'bị', it.f === 'g' ? '' : 'được'];
@@ -445,6 +455,13 @@ function tag(items: Item[]) {
       items[i].v = [''];
       items[i + 1].v = [adj ? 'không' : 'không phải là'];
     }
+    // Cụm tính từ có sẵn ("tired of", "proud of") cũng bỏ "là".
+    if (it.role === 'be' && items[i + 1]?.role === 'a' && !items[i + 1].found) it.v = ['', 'thì'];
+    // "had been waiting" → "đã chờ".
+    if (it.low === 'been' && it.v[0] === 'đang' && items[i - 1]?.v[0] === 'đã') it.v = [''];
+    // "afraid of him" → "sợ hắn"; "said to the king" → "nói với vua".
+    if (it.low === 'of' && items[i - 1]?.role === 'a') it.v = [''];
+    if (it.low === 'to' && it.role === 'g' && /^(?:said|say|says|saying|spoke|speak|speaks|speaking|talk|talks|talked|talking|whispered|whisper|muttered|murmured|lied|lie|apologized|according)$/.test(items[i - 1]?.low ?? '')) it.v = items[i - 1].low === 'according' ? [''] : ['với'];
     // "was in/at/on …" → "ở".
     if (items[i].role === 'be' && items[i + 1]?.role === 'g') items[i].v = [''];
   }
@@ -523,6 +540,21 @@ function nounPhrase(lead: Item[], run: Item[], tail: Item | null): Item[] {
     if (head.length === 1) groups[groups.length - 1] = [{ ...head[0], v: head[0].v.map((x) => 'những ' + x) }];
   }
   return [...lead, ...groups.reverse().flat(), ...(tail ? [tail] : [])];
+}
+
+/**
+ * Tên chương viết hoa mọi chữ đầu: hạ chữ thường những từ có trong từ điển để không nhầm là tên riêng.
+ * Độ dài không đổi nên vị trí trong bản gốc vẫn đúng.
+ */
+export function lowerTitle(text: string, d: DictSet): string {
+  const words = text.match(/[A-Za-z][A-Za-z'’]*/g) ?? [];
+  if (words.filter((w) => /^[A-Z]/.test(w)).length < words.length * 0.5) return text;
+  let own = 0; // cuối tên riêng của truyện đang khớp
+  return text.replace(/[A-Za-z][A-Za-z'’]*/g, (w, at: number) => {
+    const low = w.toLowerCase();
+    own = Math.max(own, at + longest(d.projNames, text, at));
+    return at < own || low === w || low === 'i' || !find(d, low) ? w : low;
+  });
 }
 
 export function tokenizeEn(text: string, d: DictSet, punct: (i: number) => { len: number; v: string }): Tok[] {

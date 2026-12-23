@@ -1,6 +1,6 @@
 # Truyện Studio
 
-App hỗ trợ dịch truyện Trung → Việt (React + Vite + Electron), mã nguồn ở `app/`. Hướng dẫn và cấu trúc mã: `app/README.md`.
+App hỗ trợ dịch truyện Trung, Anh, Hàn → Việt (React + Vite + Electron), mã nguồn ở `app/`. Hướng dẫn và cấu trúc mã: `app/README.md`.
 
 Repo này **công khai** và chỉ chứa app. Quy trình dịch truyện bằng AI, ruleset và công cụ đóng gói `.qtpkg` nằm ở repo [truyen-ruleset](https://github.com/CharlesRix/truyen-ruleset); không thêm chúng vào đây.
 

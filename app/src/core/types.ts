@@ -1,5 +1,6 @@
 // Kiểu dữ liệu project dùng chung cho server và giao diện.
 import type { EngineOptions } from './engine/translate';
+import type { Lang } from './lang/lang';
 
 export interface LayerDef {
   id: string;
@@ -21,6 +22,8 @@ export interface ChapterMeta {
 }
 
 export interface ProjectSettings {
+  /** Ngôn ngữ của bản gốc; không có = tiếng Trung (truyện tạo từ bản cũ). */
+  lang?: Lang;
   engine: EngineOptions;
   /** Lớp mà các công cụ hiệu đính ghi vào. */
   targetLayer: string;

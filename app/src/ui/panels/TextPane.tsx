@@ -1,4 +1,4 @@
-// Một cửa sổ hiển thị một lớp của chương hiện tại (Trung / Hán Việt / VietPhrase / lớp văn bản).
+// Một cửa sổ hiển thị một lớp của chương hiện tại (bản gốc / phiên âm / bản máy / lớp văn bản).
 import type { IDockviewPanelProps } from 'dockview-react';
 import { ArrowDownToLine, ArrowUpToLine, Circle, CircleCheck, CircleDot, Flag, MessageSquareText } from 'lucide-react';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -8,7 +8,7 @@ import { layout, piecesToText, type Piece, type Tok } from '../../core/engine/tr
 import { escapeRegExp } from '../../core/text';
 import type { Character, LayerDef, QuoteAttr, Segment } from '../../core/types';
 import { api } from '../api';
-import { run, scrollBus, useStore } from '../store';
+import { run, scrollBus, useLang, useStore } from '../store';
 
 export function shortName(c: Character | undefined): string {
   if (!c) return '?';
@@ -118,6 +118,7 @@ export const Row = memo(function Row({ i, seg, layer, paneId, vp, hv, attrs, isT
   const active = useStore((s) => s.seg === i);
   const hl = useStore((s) => (s.hl && s.hl.seg === i ? s.hl : null));
   const showSpeakers = useStore((s) => s.showSpeakers);
+  const lang = useLang();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [noteOpen, setNoteOpen] = useState(false);
@@ -132,9 +133,10 @@ export const Row = memo(function Row({ i, seg, layer, paneId, vp, hv, attrs, isT
       const st = useStore.getState();
       st.setSeg(i, paneId);
       st.setHl({ seg: i, s: tok.s, e: tok.e });
-      st.setLookup(raw.slice(tok.s, Math.min(raw.length, tok.s + 14)), raw, i);
+      // Tiếng Trung viết liền: gửi dài hơn một chút để tra được cả cụm dài. Tiếng Anh, tiếng Hàn đã tách từ.
+      st.setLookup(raw.slice(tok.s, lang === 'zh' ? Math.min(raw.length, tok.s + 14) : tok.e), raw, i);
     },
-    [i, paneId, raw],
+    [i, paneId, raw, lang],
   );
   const isHl = (tok: Tok) => !!hl && tok.s < hl.e && tok.e > hl.s;
 
@@ -143,7 +145,10 @@ export const Row = memo(function Row({ i, seg, layer, paneId, vp, hv, attrs, isT
       const quotes = showSpeakers && attrs?.length ? quoteSpans(raw) : [];
       const out: React.ReactNode[] = [];
       let pos = 0;
-      vp.forEach((tok, ti) => {
+      // Bản máy tiếng Anh, tiếng Hàn đổi trật tự từ: xếp lại theo vị trí trong bản gốc.
+      const toks = lang === 'zh' ? vp : [...vp].sort((a, b) => a.s - b.s);
+      toks.forEach((tok, ti) => {
+        if (tok.s < pos) return;
         if (tok.s > pos) out.push(raw.slice(pos, tok.s));
         const qi = quotes.findIndex((q) => q.s - 1 === tok.s);
         if (qi >= 0 && attrs && attrs[qi] && quotes.length === attrs.length) out.push(<SpeakerChip key={'c' + ti} i={i} k={qi} attr={attrs[qi]} all={attrs} />);
@@ -225,8 +230,8 @@ export const Row = memo(function Row({ i, seg, layer, paneId, vp, hv, attrs, isT
   const onMouseUp = (e: React.MouseEvent) => {
     if (kind !== 'raw') return;
     const sel = (e.currentTarget.ownerDocument.defaultView ?? window).getSelection();
-    const t = sel && !sel.isCollapsed ? sel.toString().replace(/\s+/g, '') : '';
-    if (t && t.length <= 30 && /[㐀-鿿]/.test(t)) {
+    const t = sel && !sel.isCollapsed ? sel.toString().replace(/\s+/g, lang === 'zh' ? '' : ' ').trim() : '';
+    if (t && t.length <= (lang === 'zh' ? 30 : 80) && (lang === 'zh' ? /[㐀-鿿]/ : /\p{L}/u).test(t)) {
       const st = useStore.getState();
       const at = raw.indexOf(t);
       if (at >= 0) st.setHl({ seg: i, s: at, e: at + t.length });

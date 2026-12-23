@@ -1,5 +1,8 @@
 // Engine dịch kiểu Quick Translator: khớp cụm dài nhất từ trái sang phải.
 import { allMatches, firstMeaning, longest, meanings, type DictSet } from '../dict/dictset';
+import { foreignHeading } from '../import/chapters';
+import { lowerTitle, tokenizeEn } from '../lang/en';
+import { tokenizeKo, tokenizeKoReading } from '../lang/ko';
 import { capitalize, charLen, isHanAt } from '../text';
 import { parseChineseNumber, parseDigits } from './numbers';
 import { bestRule, LABELS, renderRule, type Capture, type RuleCtx } from './rules';
@@ -44,7 +47,53 @@ function isSpace(ch: string): boolean {
   return ch === ' ' || ch === '　' || ch === '\t' || ch === ' ' || ch === '\n' || ch === '\r';
 }
 
+/** Dấu câu tại i: độ dài trong nguồn và cách viết trong bản Việt. */
+function punctAt(text: string, i: number): { len: number; v: string } {
+  const run = (set: string, v: string) => {
+    let j = i;
+    while (j < text.length && set.includes(text[j])) j++;
+    return { len: j - i, v };
+  };
+  if ('…⋯'.includes(text[i])) return run('…⋯', '...');
+  if ('—─－–'.includes(text[i])) return run('—─－–', '—');
+  const len = charLen(text, i);
+  const c = text.substr(i, len);
+  return { len, v: PUNCT[c] ?? c };
+}
+
+const EN_ONES = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const EN_TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+/** "Twenty-One" → "21", "iv" → "IV", "12" → "12". */
+function chapterNo(s: string): string {
+  let n = 0;
+  for (const w of s.toLowerCase().split(/[- ]/)) n += EN_ONES.indexOf(w) + 1 || (EN_TENS.includes(w) ? (EN_TENS.indexOf(w) + 2) * 10 : 0);
+  return n ? String(n) : s.toUpperCase();
+}
+
+/** Tiêu đề chương tiếng Anh, tiếng Hàn: "제2장 마왕의 귀환" → "Chương 2: Sự trở về của Ma Vương". */
+function headingToks(text: string, name: (from: number) => Tok[]): Tok[] | null {
+  const h = foreignHeading(text.trim());
+  if (!h) return null;
+  const at = h.name ? text.lastIndexOf(h.name) : text.length;
+  const start = text.length - text.trimStart().length;
+  const label = h.part === 'no' ? 'Chương ' + chapterNo(h.no!) : h.part === 'pro' ? 'Mở đầu' : h.part === 'epi' ? 'Vĩ thanh' : 'Ngoại truyện';
+  const rest = name(at);
+  const i = rest.findIndex((t) => t.v[0]);
+  if (i >= 0) rest[i] = { ...rest[i], v: rest[i].v.map(capitalize) };
+  return [{ s: start, e: at, k: 'rule', v: [h.name ? label + ':' : label] }, ...rest];
+}
+/** Dịch phần đuôi của đoạn từ vị trí `from`, giữ nguyên toạ độ trong cả đoạn. */
+const shift = (toks: Tok[], from: number): Tok[] => toks.map((t) => ({ ...t, s: t.s + from, e: t.e + from }));
+
 export function tokenize(text: string, d: DictSet, opt: EngineOptions = DEFAULT_OPTIONS): Tok[] {
+  if (d.lang !== 'zh') {
+    const run = d.lang === 'en' ? tokenizeEn : tokenizeKo;
+    const part = (from: number) => {
+      const t = d.lang === 'en' ? lowerTitle(text.slice(from), d) : text.slice(from);
+      return shift(run(t, d, (i) => punctAt(t, i)), from);
+    };
+    return headingToks(text, part) ?? run(text, d, (i) => punctAt(text, i));
+  }
   const toks: Tok[] = [];
   const n = text.length;
   const ctx: RuleCtx = {
@@ -191,8 +240,13 @@ export function tokenize(text: string, d: DictSet, opt: EngineOptions = DEFAULT_
   return toks;
 }
 
-/** Phiên âm Hán Việt từng chữ. */
+/** Phiên âm Hán Việt từng chữ; tiếng Hàn theo từng từ, tiếng Anh không có. */
 export function tokenizeHanViet(text: string, d: DictSet): Tok[] {
+  if (d.lang === 'en') return [];
+  if (d.lang === 'ko') {
+    const part = (from: number) => shift(tokenizeKoReading(text.slice(from), d, (i) => punctAt(text, i + from)), from);
+    return headingToks(text, part) ?? part(0);
+  }
   const toks: Tok[] = [];
   let i = 0;
   const n = text.length;

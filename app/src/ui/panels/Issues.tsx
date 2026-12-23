@@ -104,7 +104,7 @@ export function Issues() {
         </div>
       )}
       <div className="scroll">
-        {tab === 'lint' && lint === null && <div className="pad muted">Kiểm tra lớp đang hiệu đính so với raw: sót chữ Hán, đoạn trống, độ dài bất thường, tên viết sai, lọt mã, đánh dấu 〔CẦN SOÁT〕, dấu câu. Lỗi dấu câu và tên riêng có thể sửa hàng loạt ở “Duyệt thay đổi → Sửa lỗi tự động”.</div>}
+        {tab === 'lint' && lint === null && <div className="pad muted">Kiểm tra lớp đang hiệu đính so với raw: sót chữ gốc, đoạn trống, độ dài bất thường, tên viết sai, lọt mã, đánh dấu 〔CẦN SOÁT〕, dấu câu. Lỗi dấu câu và tên riêng có thể sửa hàng loạt ở “Duyệt thay đổi → Sửa lỗi tự động”.</div>}
         {tab === 'lint' && lint && !lint.length && <div className="pad muted">Không phát hiện vấn đề nào.</div>}
         {shown.slice(0, limit).map((i) => (
           <div key={i.id} className={`issue sev-${i.severity}${i.status && i.status !== 'open' ? ' closed' : ''}`} onClick={() => useStore.getState().openChapter(i.chapter, i.seg ?? 0)}>

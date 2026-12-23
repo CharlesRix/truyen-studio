@@ -1,10 +1,18 @@
 # Truyện Studio
 
-App hỗ trợ dịch truyện Trung → Việt kiểu Quick Translator: tra từ, dịch máy VietPhrase, dịch và hiệu đính theo từng đoạn, bảng nhân vật và xưng hô, sổ tay, soát lỗi, xuất DOCX/HTML/XLSX/TXT.
+App hỗ trợ dịch truyện Trung, Anh, Hàn → Việt kiểu Quick Translator: tra từ, dịch máy theo từ điển (VietPhrase cho tiếng Trung), dịch và hiệu đính theo từng đoạn, bảng nhân vật và xưng hô, sổ tay, soát lỗi, xuất DOCX/HTML/XLSX/TXT.
 
 Chạy trên trình duyệt hoặc bằng file exe trên Windows. Truyện nằm trên máy bạn, không có máy chủ, không cần tài khoản.
 
 ![Khung Dịch: bản Trung, VietPhrase và bản dịch xếp dưới nhau theo từng đoạn](.github/images/dich.png)
+
+| Truyện gốc | Bản máy có sẵn | Từ điển đi kèm |
+|---|---|---|
+| Tiếng Trung | VietPhrase, Names, luật nhân, Hán Việt | VietPhrase, CC-CEDICT |
+| Tiếng Anh | Ghép nghĩa theo từ điển, sắp lại trật tự từ | Anh–Việt, 117.000 mục từ Wiktionary tiếng Việt |
+| Tiếng Hàn | Ghép nghĩa theo từ điển, sắp lại trật tự từ, kèm Hán Việt | Hàn–Việt, 45.000 mục từ Từ điển tiếng Hàn cơ sở |
+
+App tự nhận ngôn ngữ khi nhập file. Bản máy tiếng Anh và tiếng Hàn **thô hơn VietPhrase**: dùng để đọc hiểu và làm nền hiệu đính, chưa phải bản dịch đăng được.
 
 > Dự án công khai và miễn phí, ai cũng tải về dùng được. Nếu thấy có ích, bạn bấm **★ Star** ở đầu trang giúp nhé: đó là cách dễ nhất để tác giả biết có người dùng. Không bấm vẫn dùng bình thường.
 
@@ -85,7 +93,7 @@ Vẫn không được thì [gửi phiếu báo lỗi](https://github.com/Charles
 ## Bắt đầu trong 5 bước
 
 1. Ở **Tủ truyện**, bấm **Mở truyện mẫu** để thử ngay, hoặc thả file raw của bạn vào ô thả file.
-2. Bấm vào một từ tiếng Trung để tra nghĩa; tên riêng thì bấm **+ Name** để lần sau dịch đúng.
+2. Bấm vào một từ ở dòng bản gốc để tra nghĩa; tên riêng thì bấm **+ Name** để lần sau dịch đúng.
 3. Bấm vào dòng bản dịch để viết. **Ctrl+Enter** lưu và sang đoạn kế.
 4. Sang **Soát** (**Alt+3**) để dò lỗi và sửa xưng hô hàng loạt.
 5. Bấm **Xuất** để lấy file Word, và tải gói `.qtpkg` ở **Tủ truyện** để sao lưu.
@@ -103,12 +111,13 @@ Bấm vào từng mục để xem các bước.
 ### Bắt đầu
 
 <details>
-<summary><b>Tạo truyện từ file raw</b>: Thả file tiếng Trung vào là có ngay một truyện đã tách chương, sẵn sàng để dịch.</summary>
+<summary><b>Tạo truyện từ file raw</b>: Thả file truyện tiếng Trung, Anh hoặc Hàn vào là có ngay một truyện đã tách chương, sẵn sàng để dịch.</summary>
 
 1. Mở **Tủ truyện** ở đầu thanh dọc bên trái.
-2. Thả file .txt, .docx, .doc, .md, cả thư mục hoặc file .zip vào ô thả file. Một file chứa cả truyện được tự tách theo dòng “第…章”.
-3. Muốn đặt tên trước thì gõ tên truyện rồi bấm **Tạo**, sau đó nhập file.
-4. Mỗi truyện là một cuốn sách trên kệ. Bấm vào bìa để mở.
+2. Thả file .txt, .docx, .doc, .md, cả thư mục hoặc file .zip vào ô thả file. Một file chứa cả truyện được tự tách theo dòng tiêu đề: “第…章”, “Chapter…” hay “…화”.
+3. App tự nhận ngôn ngữ gốc và báo lại nếu là tiếng Anh hoặc tiếng Hàn. Nhận sai thì đổi ở **Cài đặt → Truyện này → Ngôn ngữ gốc**.
+4. Muốn đặt tên trước thì gõ tên truyện rồi bấm **Tạo**, sau đó nhập file.
+5. Mỗi truyện là một cuốn sách trên kệ. Bấm vào bìa để mở.
 
 Làm thử trong app: **Hướng dẫn** (F1) → **Tạo truyện từ file raw** → **Làm thử từng bước**. [Hỏi về phần này](https://github.com/CharlesRix/truyen-studio/issues/new?template=hoi-cach-dung.yml&tinh-nang=T%E1%BA%A1o+truy%E1%BB%87n+t%E1%BB%AB+file+raw)
 
@@ -119,7 +128,7 @@ Làm thử trong app: **Hướng dẫn** (F1) → **Tạo truyện từ file raw
 
 1. Bấm **Nhập** trên thanh dọc. Mục 1 nhận thêm file raw.
 2. Mục 2 nhận bản dịch có sẵn: chọn lớp, rồi thả thư mục hoặc .zip, mỗi file một chương như chuong_012.txt. Đoạn được tự căn với raw.
-3. Mục 3 điền sẵn bản dịch máy VietPhrase vào những chương còn trống, để bạn có nền mà sửa.
+3. Mục 3 điền sẵn bản dịch máy vào những chương còn trống, để bạn có nền mà sửa. Truyện Trung dùng VietPhrase; truyện Anh, Hàn dùng từ điển nên bản nháp thô hơn, chủ yếu để đọc hiểu.
 
 Làm thử trong app: **Hướng dẫn** (F1) → **Nhập thêm chương và bản dịch có sẵn** → **Làm thử từng bước**. [Hỏi về phần này](https://github.com/CharlesRix/truyen-studio/issues/new?template=hoi-cach-dung.yml&tinh-nang=Nh%E1%BA%ADp+th%C3%AAm+ch%C6%B0%C6%A1ng+v%C3%A0+b%E1%BA%A3n+d%E1%BB%8Bch+c%C3%B3+s%E1%BA%B5n)
 
@@ -151,9 +160,9 @@ Làm thử trong app: **Hướng dẫn** (F1) → **Không gian làm việc và 
 ### Dịch
 
 <details>
-<summary><b>Dịch theo từng đoạn</b>: Khung Dòng dịch xếp bản Trung, bản máy và bản của bạn ngay dưới nhau trong một thẻ, mỗi đoạn một thẻ.</summary>
+<summary><b>Dịch theo từng đoạn</b>: Khung Dòng dịch xếp bản gốc, bản máy và bản của bạn ngay dưới nhau trong một thẻ, mỗi đoạn một thẻ.</summary>
 
-1. Bấm tên lớp để ẩn hoặc hiện lớp đó trong thẻ: Trung, Hán Việt, VietPhrase, bản dịch.
+1. Bấm tên lớp để ẩn hoặc hiện lớp đó trong thẻ: bản gốc, Hán Việt, bản máy, bản dịch. Truyện tiếng Anh không có lớp Hán Việt.
 2. Ô **Ghi vào** chọn lớp nhận bản dịch. Mọi công cụ hiệu đính cũng sửa trên lớp này.
 3. Bấm vào dòng bản dịch để sửa. **Ctrl+Enter** lưu và sang đoạn kế, **Ctrl+S** lưu, **Esc** bỏ phần vừa gõ.
 4. Rê chuột vào thẻ để hiện các nút: đổi trạng thái duyệt, ghi chú, đánh dấu, gộp với đoạn trên.
@@ -163,7 +172,7 @@ Làm thử trong app: **Hướng dẫn** (F1) → **Dịch theo từng đoạn**
 </details>
 
 <details>
-<summary><b>Đối chiếu các lớp</b>: Đặt raw, Hán Việt, VietPhrase và các bản dịch cạnh nhau, cuộn cùng nhau, tô chỗ khác biệt.</summary>
+<summary><b>Đối chiếu các lớp</b>: Đặt raw, Hán Việt, bản máy và các bản dịch cạnh nhau, cuộn cùng nhau, tô chỗ khác biệt.</summary>
 
 1. Bấm **Đối chiếu** trên thanh dọc. Cuộn một khung thì các khung kia chạy theo.
 2. Ở khung bản dịch, chọn **So với…** để tô khác biệt: xanh là phần có ở lớp này, đỏ gạch là phần chỉ có ở lớp kia.
@@ -174,10 +183,10 @@ Làm thử trong app: **Hướng dẫn** (F1) → **Đối chiếu các lớp** 
 </details>
 
 <details>
-<summary><b>Dịch nhanh</b>: Dán một đoạn tiếng Trung bất kỳ, xem Hán Việt và VietPhrase ngay, không cần tạo chương.</summary>
+<summary><b>Dịch nhanh</b>: Dán một đoạn tiếng Trung, Anh hoặc Hàn bất kỳ, xem bản máy và phiên âm ngay, không cần tạo chương.</summary>
 
-1. Dán tiếng Trung vào khung **Dịch nhanh**. Bản dịch hiện bên cạnh sau một nhịp.
-2. Đổi giữa một nghĩa, mọi nghĩa và Hán Việt, rồi bấm **Chép kết quả**.
+1. Dán văn bản vào khung **Dịch nhanh**. App tự nhận ngôn ngữ, bản dịch hiện bên cạnh sau một nhịp.
+2. Đổi giữa một nghĩa, mọi nghĩa và phiên âm, rồi bấm **Chép kết quả**.
 
 Làm thử trong app: **Hướng dẫn** (F1) → **Dịch nhanh** → **Làm thử từng bước**. [Hỏi về phần này](https://github.com/CharlesRix/truyen-studio/issues/new?template=hoi-cach-dung.yml&tinh-nang=D%E1%BB%8Bch+nhanh)
 
@@ -187,7 +196,7 @@ Làm thử trong app: **Hướng dẫn** (F1) → **Dịch nhanh** → **Làm th
 <summary><b>Nhãn người nói</b>: App đoán ai nói với ai ở mỗi câu thoại, làm căn cứ để sửa xưng hô.</summary>
 
 1. Bật hoặc tắt nhãn bằng nút **Người nói** ở thanh đáy.
-2. Nhãn nằm trước câu thoại ở dòng Trung. Bấm vào để chọn lại người nói và người nghe nếu app đoán sai.
+2. Nhãn nằm trước câu thoại ở dòng bản gốc. Bấm vào để chọn lại người nói và người nghe nếu app đoán sai.
 3. Phải khai báo nhân vật ở khung **Nhân vật & xưng hô** trước thì nhãn mới có tên.
 
 Làm thử trong app: **Hướng dẫn** (F1) → **Nhãn người nói** → **Làm thử từng bước**. [Hỏi về phần này](https://github.com/CharlesRix/truyen-studio/issues/new?template=hoi-cach-dung.yml&tinh-nang=Nh%C3%A3n+ng%C6%B0%E1%BB%9Di+n%C3%B3i)
@@ -199,8 +208,8 @@ Làm thử trong app: **Hướng dẫn** (F1) → **Nhãn người nói** → **
 <details>
 <summary><b>Tra cứu</b>: Xem nghĩa của từ trong mọi từ điển đang bật, rồi thêm ngay vào từ điển của truyện.</summary>
 
-1. Bấm vào một từ ở dòng Trung, hoặc bôi đen cả cụm. Cũng có thể gõ thẳng chữ Hán vào ô tra.
-2. Nghĩa hiện ở khung **Tra cứu**. Bấm vào một nghĩa để chọn, rồi bấm **+ Name** cho tên riêng hoặc **+ VietPhrase** cho từ thường.
+1. Bấm vào một từ ở dòng bản gốc, hoặc bôi đen cả cụm. Cũng có thể gõ thẳng vào ô tra. Từ tiếng Anh, tiếng Hàn đã chia được đưa về nguyên dạng: drew → draw, 열었다 → 열다.
+2. Nghĩa hiện ở khung **Tra cứu**. Bấm vào một nghĩa để chọn, rồi bấm **+ Name** cho tên riêng hoặc **+ VietPhrase** (truyện Anh, Hàn: **+ Cụm từ**) cho từ thường.
 3. **＋ Sổ tay** lưu kèm ghi chú và chỗ đang đọc. **Hỏi AI** giải thích theo ngữ cảnh, cần kết nối AI trước.
 
 Làm thử trong app: **Hướng dẫn** (F1) → **Tra cứu** → **Làm thử từng bước**. [Hỏi về phần này](https://github.com/CharlesRix/truyen-studio/issues/new?template=hoi-cach-dung.yml&tinh-nang=Tra+c%E1%BB%A9u)
@@ -208,9 +217,9 @@ Làm thử trong app: **Hướng dẫn** (F1) → **Tra cứu** → **Làm thử
 </details>
 
 <details>
-<summary><b>Từ điển truyện</b>: Tên riêng và VietPhrase của riêng truyện này; tên riêng luôn thắng mọi từ điển khác khi dịch.</summary>
+<summary><b>Từ điển truyện</b>: Tên riêng và cụm từ (VietPhrase) của riêng truyện này; tên riêng luôn thắng mọi từ điển khác khi dịch.</summary>
 
-1. Ở khung **Từ điển truyện**, gõ chữ Hán và cách dịch rồi bấm **Thêm**. Bản dịch máy đổi theo ngay.
+1. Ở khung **Từ điển truyện**, gõ cụm gốc và cách dịch rồi bấm **Thêm**. Bản dịch máy đổi theo ngay.
 2. **Gợi ý tên** quét cả truyện, tìm các cụm có vẻ là tên người mà chưa có trong từ điển.
 
 Làm thử trong app: **Hướng dẫn** (F1) → **Từ điển truyện** → **Làm thử từng bước**. [Hỏi về phần này](https://github.com/CharlesRix/truyen-studio/issues/new?template=hoi-cach-dung.yml&tinh-nang=T%E1%BB%AB+%C4%91i%E1%BB%83n+truy%E1%BB%87n)
@@ -276,7 +285,7 @@ Làm thử trong app: **Hướng dẫn** (F1) → **Tìm và thay** → **Làm t
 </details>
 
 <details>
-<summary><b>Soát lỗi</b>: Dò sót chữ Hán, đoạn trống, độ dài bất thường, tên viết sai, lệch số liệu, ký tự lạ.</summary>
+<summary><b>Soát lỗi</b>: Dò sót chữ gốc, đoạn trống, độ dài bất thường, tên viết sai, lệch số liệu, ký tự lạ.</summary>
 
 1. Ở khung **Vấn đề**, chọn phạm vi chương rồi bấm **Soát lỗi**. Tick thêm hoặc bớt loại lỗi ở hàng dưới.
 2. Bấm vào một lỗi để nhảy tới đúng đoạn.
@@ -313,7 +322,7 @@ Làm thử trong app: **Hướng dẫn** (F1) → **Sao lưu và chuyển máy**
 <details>
 <summary><b>Nạp thêm từ điển</b>: Dùng thêm file từ điển Quick Translator của bạn, hoặc tắt bớt file trong bộ gốc.</summary>
 
-1. Mở **Cài đặt → Từ điển** rồi thả file .txt hoặc .zip vào ô thả file. Tên file quyết định cách dùng, ví dụ VietPhrase*.txt, Names*.txt, LacViet*.txt.
+1. Mở **Cài đặt → Từ điển** rồi thả file .txt hoặc .zip vào ô thả file. Tên file quyết định cách dùng, ví dụ VietPhrase*.txt, Names*.txt, LacViet*.txt; với truyện Anh là EnViet*.txt, truyện Hàn là KoViet*.txt.
 2. File của bạn được ưu tiên hơn bộ gốc. Bấm **tắt** để bỏ qua một file gốc.
 
 Làm thử trong app: **Hướng dẫn** (F1) → **Nạp thêm từ điển** → **Làm thử từng bước**. [Hỏi về phần này](https://github.com/CharlesRix/truyen-studio/issues/new?template=hoi-cach-dung.yml&tinh-nang=N%E1%BA%A1p+th%C3%AAm+t%E1%BB%AB+%C4%91i%E1%BB%83n)

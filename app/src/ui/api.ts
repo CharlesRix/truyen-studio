@@ -3,6 +3,7 @@ import type { ExportFile } from '../backend/export';
 import type { ProjectInfo, StorageUsage } from '../backend/vault';
 import type { ReplaceSpec } from '../core/edit/replace';
 import type { Tok } from '../core/engine/translate';
+import type { Lang } from '../core/lang/lang';
 import type { MergeMode, MergeStat, TableKind } from '../core/tables/tables';
 import type {
   AddressRule,
@@ -55,10 +56,15 @@ export interface DictFileInfo {
   size: number;
   user: boolean;
   off: boolean;
+  /** Dùng cho truyện viết bằng các ngôn ngữ này. */
+  langs: Lang[];
+  loaded: boolean;
 }
 export interface AppState {
   dictReady: boolean;
   dictError: string;
+  /** Ngôn ngữ của bộ từ điển đang dùng. */
+  lang: Lang;
   dict: { names: number; vp: number; pronouns: number; hv: number; rules: number; projNames: number; projVp: number; extras: Array<{ name: string; size: number }> };
   dictFiles: DictFileInfo[];
   open: boolean;
@@ -165,8 +171,8 @@ export const api = {
   align: (id: number, b: { seg: number; layer: string; op: 'merge' | 'split' | 'realign' }) =>
     post<{ chapter: Chapter; history: HistoryEntry[] }>(`/api/chapter/${id}/align`, b),
 
-  translate: (text: string) => post<{ paras: Array<{ raw: string; vp: Tok[]; hv: Tok[] }> }>('/api/translate', { text }),
-  lookup: (q: string) => get<{ q: string; hv: string; entries: LookupEntry[]; glossary: ScopedNote[] }>('/api/lookup?' + qs({ q })),
+  translate: (text: string) => post<{ lang: Lang; error: string; paras: Array<{ raw: string; vp: Tok[]; hv: Tok[] }> }>('/api/translate', { text }),
+  lookup: (q: string) => get<{ q: string; lang: Lang; key: string; hv: string; entries: LookupEntry[]; glossary: ScopedNote[] }>('/api/lookup?' + qs({ q })),
   setDict: (dict: 'names' | 'vp', key: string, value: string) =>
     post<{ names: Array<[string, string]>; vp: Array<[string, string]> }>('/api/dict', { dict, key, value }),
   nameCandidates: () => get<{ candidates: Array<{ zh: string; count: number; hv: string }> }>('/api/names/candidates'),
@@ -180,7 +186,7 @@ export const api = {
   lint: (b: { chapters?: number[]; layer?: string; checks?: Record<string, boolean> }) => post<{ issues: Issue[] }>('/api/lint', b),
   search: (b: { spec: ReplaceSpec; layers: string[]; chapters?: number[] }) => post<{ hits: SearchHit[]; truncated: boolean }>('/api/search', b),
 
-  importRaw: (files: Upload[], mode: 'auto' | 'file') => post<ImportResult>('/api/import/raw', { files, mode }),
+  importRaw: (files: Upload[], mode: 'auto' | 'file', lang?: Lang) => post<ImportResult>('/api/import/raw', { files, mode, lang }),
   importLayer: (files: Upload[], layer: string, chapter?: number) => post<ImportResult>('/api/import/layer', { files, layer, chapter }),
   copyLayer: (b: { from: string; to: string; chapters?: number[]; overwrite?: boolean }) =>
     post<{ copied: number; project: ProjectFile; history: HistoryEntry[] }>('/api/layer/copy', b),

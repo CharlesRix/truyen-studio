@@ -43,12 +43,13 @@ export const GUIDE: FeatureGroup[] = [
       {
         id: 'tao-truyen',
         title: 'Tạo truyện từ file raw',
-        what: 'Thả file tiếng Trung vào là có ngay một truyện đã tách chương, sẵn sàng để dịch.',
+        what: 'Thả file truyện tiếng Trung, Anh hoặc Hàn vào là có ngay một truyện đã tách chương, sẵn sàng để dịch.',
         needsChapter: false,
         go: { library: true },
         steps: [
           { text: 'Mở **Tủ truyện** ở đầu thanh dọc bên trái.', at: ['.rail-home'] },
-          { text: 'Thả file .txt, .docx, .doc, .md, cả thư mục hoặc file .zip vào ô thả file. Một file chứa cả truyện được tự tách theo dòng “第…章”.', at: ['.lib-side .drop'] },
+          { text: 'Thả file .txt, .docx, .doc, .md, cả thư mục hoặc file .zip vào ô thả file. Một file chứa cả truyện được tự tách theo dòng tiêu đề: “第…章”, “Chapter…” hay “…화”.', at: ['.lib-side .drop'] },
+          { text: 'App tự nhận ngôn ngữ gốc và báo lại nếu là tiếng Anh hoặc tiếng Hàn. Nhận sai thì đổi ở **Cài đặt → Truyện này → Ngôn ngữ gốc**.', at: ['.lib-side .drop'] },
           { text: 'Muốn đặt tên trước thì gõ tên truyện rồi bấm **Tạo**, sau đó nhập file.', at: ['.lib-new'] },
           { text: 'Mỗi truyện là một cuốn sách trên kệ. Bấm vào bìa để mở.', at: ['.shelf .book', '.shelf'] },
         ],
@@ -62,7 +63,7 @@ export const GUIDE: FeatureGroup[] = [
         steps: [
           { text: 'Bấm **Nhập** trên thanh dọc. Mục 1 nhận thêm file raw.', at: ['.modal-body > :nth-child(1 of .drop)'] },
           { text: 'Mục 2 nhận bản dịch có sẵn: chọn lớp, rồi thả thư mục hoặc .zip, mỗi file một chương như chuong_012.txt. Đoạn được tự căn với raw.', at: ['.modal-body > :nth-child(2 of .drop)'] },
-          { text: 'Mục 3 điền sẵn bản dịch máy VietPhrase vào những chương còn trống, để bạn có nền mà sửa.', at: ['[data-guide="fill-vp"]'] },
+          { text: 'Mục 3 điền sẵn bản dịch máy vào những chương còn trống, để bạn có nền mà sửa. Truyện Trung dùng VietPhrase; truyện Anh, Hàn dùng từ điển nên bản nháp thô hơn, chủ yếu để đọc hiểu.', at: ['[data-guide="fill-vp"]'] },
         ],
       },
       {
@@ -99,12 +100,12 @@ export const GUIDE: FeatureGroup[] = [
       {
         id: 'dong-dich',
         title: 'Dịch theo từng đoạn',
-        what: 'Khung Dòng dịch xếp bản Trung, bản máy và bản của bạn ngay dưới nhau trong một thẻ, mỗi đoạn một thẻ.',
+        what: 'Khung Dòng dịch xếp bản gốc, bản máy và bản của bạn ngay dưới nhau trong một thẻ, mỗi đoạn một thẻ.',
         needsChapter: true,
         pane: 'flow',
         go: { ws: 'dich', panel: 'flow' },
         steps: [
-          { text: 'Bấm tên lớp để ẩn hoặc hiện lớp đó trong thẻ: Trung, Hán Việt, VietPhrase, bản dịch.', at: ['.flow-bar .toggles'] },
+          { text: 'Bấm tên lớp để ẩn hoặc hiện lớp đó trong thẻ: bản gốc, Hán Việt, bản máy, bản dịch. Truyện tiếng Anh không có lớp Hán Việt.', at: ['.flow-bar .toggles'] },
           { text: 'Ô **Ghi vào** chọn lớp nhận bản dịch. Mọi công cụ hiệu đính cũng sửa trên lớp này.', at: ['.flow-bar .inline-pick'] },
           { text: 'Bấm vào dòng bản dịch để sửa. **Ctrl+Enter** lưu và sang đoạn kế, **Ctrl+S** lưu, **Esc** bỏ phần vừa gõ.', at: ['.card.active .ln-target', '.card .ln-target'] },
           { text: 'Rê chuột vào thẻ để hiện các nút: đổi trạng thái duyệt, ghi chú, đánh dấu, gộp với đoạn trên.', at: ['.card.active', '.card'] },
@@ -113,7 +114,7 @@ export const GUIDE: FeatureGroup[] = [
       {
         id: 'doi-chieu',
         title: 'Đối chiếu các lớp',
-        what: 'Đặt raw, Hán Việt, VietPhrase và các bản dịch cạnh nhau, cuộn cùng nhau, tô chỗ khác biệt.',
+        what: 'Đặt raw, Hán Việt, bản máy và các bản dịch cạnh nhau, cuộn cùng nhau, tô chỗ khác biệt.',
         needsChapter: true,
         pane: 'text',
         go: { ws: 'doichieu' },
@@ -126,13 +127,13 @@ export const GUIDE: FeatureGroup[] = [
       {
         id: 'dich-nhanh',
         title: 'Dịch nhanh',
-        what: 'Dán một đoạn tiếng Trung bất kỳ, xem Hán Việt và VietPhrase ngay, không cần tạo chương.',
+        what: 'Dán một đoạn tiếng Trung, Anh hoặc Hàn bất kỳ, xem bản máy và phiên âm ngay, không cần tạo chương.',
         needsChapter: true,
         pane: 'quick',
         go: { ws: 'dich', panel: 'quick' },
         steps: [
-          { text: 'Dán tiếng Trung vào khung **Dịch nhanh**. Bản dịch hiện bên cạnh sau một nhịp.', at: ['.quick textarea'] },
-          { text: 'Đổi giữa một nghĩa, mọi nghĩa và Hán Việt, rồi bấm **Chép kết quả**.', at: ['.quick .panel-bar'] },
+          { text: 'Dán văn bản vào khung **Dịch nhanh**. App tự nhận ngôn ngữ, bản dịch hiện bên cạnh sau một nhịp.', at: ['.quick textarea'] },
+          { text: 'Đổi giữa một nghĩa, mọi nghĩa và phiên âm, rồi bấm **Chép kết quả**.', at: ['.quick .panel-bar'] },
         ],
       },
       {
@@ -143,7 +144,7 @@ export const GUIDE: FeatureGroup[] = [
         go: { ws: 'dich', panel: 'flow' },
         steps: [
           { text: 'Bật hoặc tắt nhãn bằng nút **Người nói** ở thanh đáy.', at: ['[data-guide="speakers"]'] },
-          { text: 'Nhãn nằm trước câu thoại ở dòng Trung. Bấm vào để chọn lại người nói và người nghe nếu app đoán sai.', at: ['.card .chipwrap', '.card .ln-raw'] },
+          { text: 'Nhãn nằm trước câu thoại ở dòng bản gốc. Bấm vào để chọn lại người nói và người nghe nếu app đoán sai.', at: ['.card .chipwrap', '.card .ln-raw'] },
           { text: 'Phải khai báo nhân vật ở khung **Nhân vật & xưng hô** trước thì nhãn mới có tên.', at: ['[data-guide="chars"] .tbl-wrap'], go: { ws: 'tuvung', panel: 'chars' } },
         ],
       },
@@ -160,20 +161,20 @@ export const GUIDE: FeatureGroup[] = [
         pane: 'lookup',
         go: { ws: 'dich', panel: 'lookup' },
         steps: [
-          { text: 'Bấm vào một từ ở dòng Trung, hoặc bôi đen cả cụm. Cũng có thể gõ thẳng chữ Hán vào ô tra.', at: ['.card.active .ln-raw', '.card .ln-raw'] },
-          { text: 'Nghĩa hiện ở khung **Tra cứu**. Bấm vào một nghĩa để chọn, rồi bấm **+ Name** cho tên riêng hoặc **+ VietPhrase** cho từ thường.', at: ['.lookup .lk-add', '.lookup'] },
+          { text: 'Bấm vào một từ ở dòng bản gốc, hoặc bôi đen cả cụm. Cũng có thể gõ thẳng vào ô tra. Từ tiếng Anh, tiếng Hàn đã chia được đưa về nguyên dạng: drew → draw, 열었다 → 열다.', at: ['.card.active .ln-raw', '.card .ln-raw'] },
+          { text: 'Nghĩa hiện ở khung **Tra cứu**. Bấm vào một nghĩa để chọn, rồi bấm **+ Name** cho tên riêng hoặc **+ VietPhrase** (truyện Anh, Hàn: **+ Cụm từ**) cho từ thường.', at: ['.lookup .lk-add', '.lookup'] },
           { text: '**＋ Sổ tay** lưu kèm ghi chú và chỗ đang đọc. **Hỏi AI** giải thích theo ngữ cảnh, cần kết nối AI trước.', at: ['.lookup .lk-add', '.lookup'] },
         ],
       },
       {
         id: 'ten-rieng',
         title: 'Từ điển truyện',
-        what: 'Tên riêng và VietPhrase của riêng truyện này; tên riêng luôn thắng mọi từ điển khác khi dịch.',
+        what: 'Tên riêng và cụm từ (VietPhrase) của riêng truyện này; tên riêng luôn thắng mọi từ điển khác khi dịch.',
         needsChapter: true,
         pane: 'dict',
         go: { ws: 'tuvung', panel: 'dict' },
         steps: [
-          { text: 'Ở khung **Từ điển truyện**, gõ chữ Hán và cách dịch rồi bấm **Thêm**. Bản dịch máy đổi theo ngay.', at: ['[data-guide="dict"] .add-row'] },
+          { text: 'Ở khung **Từ điển truyện**, gõ cụm gốc và cách dịch rồi bấm **Thêm**. Bản dịch máy đổi theo ngay.', at: ['[data-guide="dict"] .add-row'] },
           { text: '**Gợi ý tên** quét cả truyện, tìm các cụm có vẻ là tên người mà chưa có trong từ điển.', at: ['[data-guide="dict"] .tabs button:nth-child(3)'] },
         ],
       },
@@ -249,7 +250,7 @@ export const GUIDE: FeatureGroup[] = [
       {
         id: 'soat-loi',
         title: 'Soát lỗi',
-        what: 'Dò sót chữ Hán, đoạn trống, độ dài bất thường, tên viết sai, lệch số liệu, ký tự lạ.',
+        what: 'Dò sót chữ gốc, đoạn trống, độ dài bất thường, tên viết sai, lệch số liệu, ký tự lạ.',
         needsChapter: true,
         pane: 'issues',
         go: { ws: 'soat', panel: 'issues' },
@@ -295,7 +296,7 @@ export const GUIDE: FeatureGroup[] = [
         needsChapter: false,
         go: { dialog: 'settings', tab: 'dict' },
         steps: [
-          { text: 'Mở **Cài đặt → Từ điển** rồi thả file .txt hoặc .zip vào ô thả file. Tên file quyết định cách dùng, ví dụ VietPhrase*.txt, Names*.txt, LacViet*.txt.', at: ['.modal .drop'] },
+          { text: 'Mở **Cài đặt → Từ điển** rồi thả file .txt hoặc .zip vào ô thả file. Tên file quyết định cách dùng, ví dụ VietPhrase*.txt, Names*.txt, LacViet*.txt; với truyện Anh là EnViet*.txt, truyện Hàn là KoViet*.txt.', at: ['.modal .drop'] },
           { text: 'File của bạn được ưu tiên hơn bộ gốc. Bấm **tắt** để bỏ qua một file gốc.', at: ['.modal .tbl'] },
         ],
       },
