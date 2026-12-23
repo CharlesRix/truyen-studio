@@ -43,6 +43,7 @@
     "electron": "^45.3.0",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
+    "hyparquet": "^1.35.3",
     "iconv-lite": "^0.7.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
