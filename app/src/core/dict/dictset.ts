@@ -1,4 +1,5 @@
 // Bộ từ điển kiểu Quick Translator: Names, VietPhrase, Pronouns, phiên âm, luật nhân.
+import type { Lang } from '../lang/lang';
 import { compileRules, type Rule, type RuleIndex, indexRules } from '../engine/rules';
 
 export interface DictLayer {
@@ -97,6 +98,8 @@ export interface ExtraDict {
 }
 
 export class DictSet {
+  /** Ngôn ngữ nguồn mà bộ này phục vụ. */
+  lang: Lang = 'zh';
   /** Names riêng của truyện — luôn được ưu tiên. */
   projNames: DictLayer = buildLayer('Names (truyện)', new Map());
   /** VietPhrase riêng của truyện. */

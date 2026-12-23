@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import type { AddressRule, Character } from '../../core/types';
 import { api } from '../api';
 import { saveFile } from '../files';
-import { run, useStore } from '../store';
+import { run, useLang, useStore } from '../store';
 
 const COLORS = ['#b0432f', '#2f6f8f', '#5b7a2a', '#8a5aa8', '#b07a1e', '#3d8a7a', '#a34a6f', '#56627a'];
 const list = (s: string) => s.split(/[,，;；/]/).map((x) => x.trim()).filter(Boolean);
 
 export function Characters() {
+  const lang = useLang();
   const proj = useStore((s) => s.proj);
   const [chars, setChars] = useState<Character[]>([]);
   const [rules, setRules] = useState<AddressRule[]>([]);
@@ -76,7 +77,7 @@ export function Characters() {
                 <tr key={c.id}>
                   <td><input type="color" value={c.color ?? '#56627a'} onChange={(e) => upC(i, { color: e.target.value })} title="Màu tên trong văn bản" /></td>
                   <td><input value={c.vi} onChange={(e) => upC(i, { vi: e.target.value })} placeholder="Thẩm Từ Thu" /></td>
-                  <td><input className="zh" defaultValue={c.zh.join('，')} onBlur={(e) => upC(i, { zh: list(e.target.value) })} placeholder="沈辞秋，阿辞" /></td>
+                  <td><input className="zh" defaultValue={c.zh.join('，')} onBlur={(e) => upC(i, { zh: list(e.target.value) })} placeholder={{ zh: '沈辞秋，阿辞', en: 'Kael Vorn, Kael', ko: '김도현, 도현' }[lang]} /></td>
                   <td><input defaultValue={c.viAlt.join(', ')} onBlur={(e) => upC(i, { viAlt: list(e.target.value) })} placeholder="A Từ" /></td>
                   <td>
                     <input value={c.role} onChange={(e) => upC(i, { role: e.target.value })} list="roles" style={{ width: 64 }} />

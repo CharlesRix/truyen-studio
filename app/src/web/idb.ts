@@ -123,7 +123,7 @@ export class IdbHost implements Host {
   }
 
   /** Tải bộ từ điển gốc đi kèm app; lần sau lấy từ bộ đệm của trình duyệt nên dùng được cả khi mất mạng. */
-  async baseDicts(progress?: (label: string, done: number, total: number) => void): Promise<DictFile[]> {
+  async baseDicts(progress?: (label: string, done: number, total: number) => void, want: (name: string) => boolean = () => true): Promise<DictFile[]> {
     const dir = this.baseUrl + 'dicts/';
     let cache: Cache | null = null;
     try {
@@ -151,14 +151,18 @@ export class IdbHost implements Host {
     } catch {
       return [];
     }
-    const total = index.files.reduce((a, f) => a + f.size, 0) || 1;
+    const total = index.files.reduce((a, f) => a + (want(f.name) ? f.size : 0), 0) || 1;
     let done = 0;
     const out: DictFile[] = [];
     const wanted = new Set<string>([dir + 'index.json']);
     for (const f of index.files) {
-      progress?.(`Đang tải từ điển ${f.name}`, done, total);
       const url = `${dir}${f.file}?v=${index.version}`;
       wanted.add(url);
+      if (!want(f.name)) {
+        out.push({ name: f.name, text: '', size: f.size, skipped: true });
+        continue;
+      }
+      progress?.(`Đang tải từ điển ${f.name}`, done, total);
       const res = await cachedFetch(url, false);
       done += f.size;
       if (!res) continue;

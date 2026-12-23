@@ -105,7 +105,7 @@ export function TablesDialog() {
           <p className="muted small">
             Soạn bảng tên, nhân vật, xưng hô hay sổ tay trong Excel hoặc Google Sheets rồi đưa vào đây. Một file Excel có thể chứa nhiều sheet (Tên riêng, Nhân vật, Xưng hô, Sổ tay…) — app tự nhận loại theo tên sheet và tiêu đề cột, bạn xem trước rồi mới áp dụng.
           </p>
-          <DropZone busy={busy} folder={false} multiple={false} accept=".xlsx,.csv,.tsv,.txt,.json" hint="Thả file .xlsx / .csv / .tsv / .json (hoặc file .txt kiểu QT “chữ Hán=tiếng Việt”) vào đây" onFiles={(f) => load({ file: f[0] })} />
+          <DropZone busy={busy} folder={false} multiple={false} accept=".xlsx,.csv,.tsv,.txt,.json" hint="Thả file .xlsx / .csv / .tsv / .json (hoặc file .txt kiểu QT “cụm gốc=tiếng Việt”) vào đây" onFiles={(f) => load({ file: f[0] })} />
           <label className="field">
             <span>Hoặc dán thẳng các ô vừa chép từ Excel / Google Sheets</span>
             <textarea rows={5} className="mono" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'Tên Việt\tTrong raw\tVai\tNgôi ba\nThẩm Từ Thu\t沈辞秋，阿辞\tthụ\ty'} />

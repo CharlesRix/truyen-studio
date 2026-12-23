@@ -27,7 +27,7 @@ import { Palette, type Command } from './shell/Palette';
 import { Rail } from './shell/Rail';
 import { TopBar } from './shell/TopBar';
 import { buildLayout, loadLayout, saveLayout, TOOLS, WORKSPACES } from './shell/workspaces';
-import { lastProject, run, useStore, type WorkspaceId } from './store';
+import { lastProject, run, useLang, useStore, type WorkspaceId } from './store';
 
 const components = {
   flow: Flow,
@@ -82,6 +82,7 @@ function HeaderActions(props: IDockviewHeaderActionsProps) {
             popoutUrl: new URL('popout.html', document.baseURI).href,
             onDidOpen: (e) => {
               e.window.document.documentElement.dataset.theme = useStore.getState().theme;
+              e.window.document.documentElement.dataset.src = document.documentElement.dataset.src;
               e.window.document.title = 'Truyện Studio';
             },
           })
@@ -115,6 +116,11 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+  // Phông của bản gốc đổi theo ngôn ngữ của truyện.
+  const lang = useLang();
+  useEffect(() => {
+    document.documentElement.dataset.src = lang;
+  }, [lang]);
 
   // Tiến độ các việc chạy lâu (nạp từ điển, nhập, xuất, quét cả truyện).
   useEffect(() => onProgress((p) => useStore.getState().setProgress(p.total ? p : null)), []);

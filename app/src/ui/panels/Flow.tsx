@@ -1,13 +1,11 @@
-// Dòng dịch: mỗi đoạn là một thẻ, xếp bản Trung, bản dịch máy và bản dịch của bạn ngay dưới nhau.
+// Dòng dịch: mỗi đoạn là một thẻ, xếp bản gốc, bản dịch máy và bản dịch của bạn ngay dưới nhau.
 import type { IDockviewPanelProps } from 'dockview-react';
 import { memo, useMemo, useRef, useState } from 'react';
+import { LANG_INFO } from '../../core/lang/lang';
 import type { LayerDef, QuoteAttr, Segment } from '../../core/types';
 import type { Conv } from '../api';
-import { flowLayers, rememberFlowLayers, useStore } from '../store';
+import { flowLayers, rememberFlowLayers, useLang, useStore } from '../store';
 import { fillLayer, NO_LAYERS, Row, setTargetLayer, STATUS_LABEL, useNameColors, useSegSync } from './TextPane';
-
-/** Tên ngắn cho các lớp tính tự động; lớp văn bản giữ tên bạn đặt. */
-const TAG: Partial<Record<LayerDef['kind'], string>> = { raw: 'Trung', hv: 'Hán Việt', vp: 'VietPhrase', vpall: 'Đủ nghĩa' };
 
 interface CardProps {
   i: number;
@@ -25,13 +23,15 @@ interface CardProps {
 const Card = memo(function Card({ i, seg, layers, target, paneId, conv, attrs, nameRe, nameColor, next }: CardProps) {
   const active = useStore((s) => s.seg === i);
   const st = seg.st ?? 0;
+  // Tên ngắn cho các lớp tính tự động; lớp văn bản giữ tên bạn đặt.
+  const tag = LANG_INFO[useLang()].tag;
   return (
     <article className={`card st${st}${active ? ' active' : ''}${seg.bm ? ' bm' : ''}`}>
       <span className="card-no" title={`Đoạn ${i + 1} · ${STATUS_LABEL[st]}${seg.bm ? ' · đã đánh dấu' : ''}`}>{i + 1}</span>
       <div className="card-lines">
         {layers.map((l) => (
           <div key={l.id} className={`line ln-${l.kind}${l.id === target ? ' ln-target' : ''}`}>
-            <span className="line-tag">{TAG[l.kind] ?? l.name}</span>
+            <span className="line-tag">{tag[l.kind] ?? l.name}</span>
             <Row
               i={i}
               seg={seg}
@@ -61,6 +61,7 @@ export function Flow(props: IDockviewPanelProps) {
   const conv = useStore((s) => s.conv);
   const attrs = useStore((s) => s.attrs);
   const fontSize = useStore((s) => s.fontSize);
+  const tag = LANG_INFO[useLang()].tag;
   const ref = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<{ dir: string; ids: string[] } | null>(null);
   const { nameRe, nameColor } = useNameColors();
@@ -73,7 +74,7 @@ export function Flow(props: IDockviewPanelProps) {
   }, [layers, chapter]);
 
   const chosen = picked?.dir === dir ? picked.ids : flowLayers(dir);
-  // Mặc định: bản Trung, bản máy và những lớp dịch đã có nội dung trong chương này.
+  // Mặc định: bản gốc, bản máy và những lớp dịch đã có nội dung trong chương này.
   const isOn = (l: LayerDef) => l.id === target || (chosen ? chosen.includes(l.id) : l.kind === 'raw' || l.kind === 'vp' || (l.kind === 'text' && !!filled.get(l.id)));
   const onKey = layers.filter(isOn).map((l) => l.id).join('|');
   // Lớp đang hiệu đính luôn nằm cuối thẻ.
@@ -98,7 +99,7 @@ export function Flow(props: IDockviewPanelProps) {
         <div className="toggles" role="group" aria-label="Các lớp hiện trong thẻ">
           {layers.map((l) => (
             <button key={l.id} className={`tgl${isOn(l) ? ' on' : ''}`} aria-pressed={isOn(l)} disabled={l.id === target} onClick={() => toggle(l.id)} title={l.id === target ? 'Lớp đang hiệu đính, luôn hiện' : `Ẩn/hiện lớp ${l.name}`}>
-              {TAG[l.kind] ?? l.name}
+              {tag[l.kind] ?? l.name}
             </button>
           ))}
         </div>

@@ -1,6 +1,7 @@
 // Ngăn trượt dùng chung, vùng thả file, nhập dữ liệu, xuất file.
 import { CircleQuestionMark, FileUp, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { LANG_INFO, LANGS, type Lang } from '../core/lang/lang';
 import type { LayerDef } from '../core/types';
 import { api, type ProjectPayload, type Upload } from './api';
 import { DOC_ACCEPT, filesFromDrop, fmtBytes, pickFiles, saveFile } from './files';
@@ -94,6 +95,8 @@ export function ImportDialog() {
   const chapterId = useStore((s) => s.chapterId);
   const close = () => useStore.getState().setDialog(null);
   const [mode, setMode] = useState<'auto' | 'file'>('auto');
+  const [lang, setLang] = useState<Lang | ''>('');
+  const cur: Lang = proj.project.settings.lang ?? (lang || 'zh');
   const textLayers = proj.project.layers.filter((l) => l.kind === 'text');
   const [layer, setLayer] = useState(textLayers.find((l) => l.role === 'tho')?.id ?? textLayers[0]?.id ?? '');
   const [newName, setNewName] = useState('');
@@ -125,7 +128,7 @@ export function ImportDialog() {
     // Nhiều file rời thường là mỗi file một chương.
     const m = mode === 'auto' && files.filter((f) => !/\.zip$/i.test(f.name)).length > 3 ? 'file' : mode;
     setBusy(true);
-    await done(await run(() => api.importRaw(files, m)), 'Đã nhập raw');
+    await done(await run(() => api.importRaw(files, m, lang || undefined)), 'Đã nhập raw');
   };
   const importLayer = async (files: Upload[]) => {
     setBusy(true);
@@ -134,14 +137,22 @@ export function ImportDialog() {
 
   return (
     <Modal title="Nhập dữ liệu" onClose={close} wide help="nhap">
-      <h4>1. File tiếng Trung (raw)</h4>
+      <h4>1. Truyện gốc (raw)</h4>
       <div className="row">
         <select value={mode} onChange={(e) => setMode(e.target.value as 'auto' | 'file')}>
-          <option value="auto">Tự nhận: một file lớn thì tách theo dòng “第…章”, nhiều file thì mỗi file một chương</option>
+          <option value="auto">Tự nhận: một file lớn thì tách theo dòng tiêu đề chương (第…章, Chapter…, …화), nhiều file thì mỗi file một chương</option>
           <option value="file">Mỗi file là một chương (số chương lấy từ tên file)</option>
         </select>
+        {proj.project.chapters.length ? (
+          <span className="muted small">Truyện {LANG_INFO[cur].name} (đổi ở Cài đặt → Truyện này)</span>
+        ) : (
+          <select value={lang} onChange={(e) => setLang(e.target.value as Lang | '')} title="Ngôn ngữ gốc của truyện">
+            <option value="">Ngôn ngữ: tự nhận</option>
+            {LANGS.map((l) => <option key={l} value={l}>Ngôn ngữ: {LANG_INFO[l].name}</option>)}
+          </select>
+        )}
       </div>
-      <DropZone busy={busy} accept={DOC_ACCEPT} onFiles={importRaw} hint="Thả file .txt / .docx / .doc / .md, cả thư mục, hoặc một file .zip chứa các chương. Mã GBK, GB18030, Big5, UTF-16 được tự nhận. Truyện vài nghìn chương vẫn nhập được: file được đọc lần lượt." />
+      <DropZone busy={busy} accept={DOC_ACCEPT} onFiles={importRaw} hint="Thả file .txt / .docx / .doc / .md, cả thư mục, hoặc một file .zip chứa các chương. Mã GBK, GB18030, Big5, EUC-KR, UTF-16 được tự nhận. Truyện vài nghìn chương vẫn nhập được: file được đọc lần lượt." />
 
       <h4>2. Bản dịch có sẵn → một lớp</h4>
       <p className="muted small">Thả thư mục hoặc file .zip (mỗi file một chương, ghép theo số trong tên file như chuong_012.txt); hoặc thả đúng một file để nhập vào chương đang mở{curTitle ? ` (${curTitle})` : ''}. Đoạn được tự căn với raw; thao tác này hoàn tác được.</p>
@@ -155,8 +166,8 @@ export function ImportDialog() {
       </div>
       <DropZone busy={busy || !layer || !proj.project.chapters.length} accept={DOC_ACCEPT} onFiles={importLayer} hint={proj.project.chapters.length ? 'Thả thư mục / file .zip / file bản dịch vào đây' : 'Hãy nhập raw trước'} />
 
-      <h4>3. Tạo bản dịch thô từ VietPhrase</h4>
-      <p className="muted small">Lưu kết quả dịch máy kiểu QT thành văn bản ở lớp đã chọn phía trên, cho những chương lớp đó còn trống — để có nền mà hiệu đính.</p>
+      <h4>3. Tạo bản nháp từ {LANG_INFO[cur].dict}</h4>
+      <p className="muted small">Lưu kết quả ghép nghĩa theo từ điển thành văn bản ở lớp đã chọn phía trên, cho những chương lớp đó còn trống — để có nền mà hiệu đính.{cur !== 'zh' && ' Với tiếng Anh, tiếng Hàn, bản nháp này chỉ giúp đọc hiểu, còn thô hơn VietPhrase của tiếng Trung.'}</p>
       <div className="row">
         <button
           data-guide="fill-vp"
@@ -168,12 +179,12 @@ export function ImportDialog() {
             setBusy(false);
             if (r) {
               st.patchProject({ project: r.project, history: r.history });
-              setLog([`Đã điền VietPhrase cho ${r.copied} chương.`]);
+              setLog([`Đã điền bản nháp cho ${r.copied} chương.`]);
               await st.reloadChapter();
             }
           }}
         >
-          Điền VietPhrase vào lớp “{textLayers.find((l) => l.id === layer)?.name}”
+          Điền {cur === 'zh' ? 'VietPhrase' : 'bản nháp'} vào lớp “{textLayers.find((l) => l.id === layer)?.name}”
         </button>
         <span className="grow" />
         <button className="btn" onClick={() => st.openTables('names')}>Nhập bảng tên / nhân vật từ Excel, CSV…</button>

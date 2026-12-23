@@ -1,13 +1,13 @@
 # Truyện Studio
 
-Công cụ dịch Trung → Việt kiểu Quick Translator, kèm bộ hiệu đính hàng loạt (xưng hô theo cặp nhân vật, đại từ ngôi ba, tìm/thay, soát lỗi), sổ tay cá nhân và AI phụ trợ.
+Công cụ dịch truyện Trung, Anh, Hàn → Việt kiểu Quick Translator, kèm bộ hiệu đính hàng loạt (xưng hô theo cặp nhân vật, đại từ ngôi ba, tìm/thay, soát lỗi), sổ tay cá nhân và AI phụ trợ.
 
-Phiên bản hiện tại: **0.2.0**. Có hai dạng chạy cùng một mã nguồn:
+Phiên bản hiện tại: **0.3.0**. Có hai dạng chạy cùng một mã nguồn:
 
 | Dạng | File | Ghi chú |
 |---|---|---|
 | Web tĩnh (portable) | `dist/web/` hoặc `release/truyen-studio-web.zip` | Chép lên bất kỳ host tĩnh nào là chạy, không cần máy chủ riêng |
-| Windows exe | `release/TruyenStudio-0.2.0.exe` | Cùng giao diện, thêm phần đăng nhập tài khoản AI bằng nút bấm |
+| Windows exe | `release/TruyenStudio-0.3.0.exe` | Cùng giao diện, thêm phần đăng nhập tài khoản AI bằng nút bấm |
 
 ---
 
@@ -16,7 +16,7 @@ Phiên bản hiện tại: **0.2.0**. Có hai dạng chạy cùng một mã ngu�
 ### Dùng bản exe
 
 1. Đóng bản 0.1.0 nếu đang mở (hai bản dùng chung khoá "chỉ một cửa sổ", mở bản mới khi bản cũ còn chạy chỉ làm bật lại cửa sổ cũ).
-2. Chạy `release/TruyenStudio-0.2.0.exe`.
+2. Chạy `release/TruyenStudio-0.3.0.exe`.
 3. Thả file raw `.txt` hoặc gói `.qtpkg` vào ô thả file ở trang **Tủ truyện**. Chưa có file thì bấm **Mở truyện mẫu**.
 
 ### Hướng dẫn ngay trong app
@@ -61,17 +61,32 @@ Hệ quả cần nhớ:
 
 | Thả vào | Kết quả |
 |---|---|
-| Một file `.txt` chứa cả truyện | Tự tách chương theo `第…章` |
+| Một file `.txt` chứa cả truyện | Tự tách chương theo dòng tiêu đề: `第…章`, `Chapter …`, `…화` / `제…장`, Prologue, 프롤로그… |
 | Nhiều file / một thư mục / file `.zip` | Mỗi file một chương, số chương lấy từ tên file (`chuong_012.txt`) |
 | File `.qtpkg` | Mở lại nguyên một truyện đã sao lưu |
 | `.docx`, `.doc`, `.md` | Lấy phần văn bản thuần |
 
-- Bảng mã tự nhận: UTF-8, UTF-16, GB18030, Big5, Windows-1258.
+- Bảng mã tự nhận: UTF-8, UTF-16, GB18030, Big5, EUC-KR, Windows-1258.
 - Thả file vào Tủ truyện: app tự tạo truyện mới theo tên file rồi nhập luôn.
+
+### Truyện tiếng Anh và tiếng Hàn
+
+App tự nhận ngôn ngữ khi nhập raw lần đầu. Muốn chọn trước thì dùng ô *Ngôn ngữ* trong hộp **Nhập**; nhận sai thì đổi ở **Cài đặt → Truyện này → Ngôn ngữ gốc**, các lớp tính tự động đổi theo.
+
+| | Trung | Anh | Hàn |
+|---|---|---|---|
+| Bản máy | VietPhrase, Names, luật nhân | Từ điển Anh–Việt + luật sắp lại trật tự từ | Từ điển Hàn–Việt + luật tách trợ từ, đuôi câu và sắp lại trật tự từ |
+| Lớp phiên âm | Hán Việt từng chữ | không có | Hán Việt cho từ gốc Hán, phiên âm Latin cho từ còn lại |
+| Tra cứu | theo cụm dài nhất | đưa từ đã chia về nguyên dạng (`drew` → `draw`) | bỏ trợ từ, đưa động từ về nguyên dạng (`열었다` → `열다`) |
+| Tên riêng chưa khai báo | phiên âm Hán Việt | giữ nguyên | phiên âm Latin (`김도현` → Kim Dohyeon) |
+
+Bản máy tiếng Anh và tiếng Hàn ghép nghĩa theo từ điển nên **thô hơn VietPhrase**: đủ để đọc hiểu và làm nền hiệu đính, chưa phải bản dịch đăng được. Từ nhiều nghĩa, thành ngữ và câu dài nhiều mệnh đề hay sai; khai báo tên riêng và cụm từ của truyện giúp cải thiện rõ nhất. Đại từ được chọn mặc định (he → hắn, she → nàng, you → bạn), sửa hàng loạt ở mục 5.
+
+File tiếng Anh xuống dòng cứng giữa câu (kiểu Project Gutenberg) được nối lại thành đoạn khi nhập.
 
 ### Nhập bản dịch có sẵn thành một lớp
 
-Trong hộp **Nhập**, phần *bản dịch*: chọn lớp đích rồi thả thư mục hoặc `.zip` (mỗi file một chương, ghép theo số trong tên file), hoặc thả đúng một file để nhập vào chương đang mở. Đoạn được tự căn với raw (gộp 2:1, 3:1, tách 1:2); dòng tiếng Trung lẫn trong bản dịch được lọc bỏ. Thao tác này hoàn tác được.
+Trong hộp **Nhập**, phần *bản dịch*: chọn lớp đích rồi thả thư mục hoặc `.zip` (mỗi file một chương, ghép theo số trong tên file), hoặc thả đúng một file để nhập vào chương đang mở. Đoạn được tự căn với raw (gộp 2:1, 3:1, tách 1:2); dòng của bản gốc lẫn trong bản dịch được lọc bỏ. Thao tác này hoàn tác được.
 
 ### Truyện rất dài
 
@@ -94,7 +109,7 @@ Bốn **không gian làm việc**, mỗi cái tự nhớ bố cục khung riêng
 
 | Không gian | Bố cục sẵn |
 |---|---|
-| Dịch | *Dòng dịch* (mỗi đoạn một thẻ: Trung, VietPhrase, bản dịch xếp ngay dưới nhau) + Tra cứu |
+| Dịch | *Dòng dịch* (mỗi đoạn một thẻ: bản gốc, bản máy, bản dịch xếp ngay dưới nhau) + Tra cứu |
 | Đối chiếu | Các lớp đặt cạnh nhau, cuộn đồng bộ |
 | Soát | Duyệt thay đổi, Vấn đề, Dòng dịch |
 | Từ vựng | Nhân vật & xưng hô, Từ điển truyện, Sổ tay |
@@ -107,9 +122,9 @@ Các khung kéo thả, chia ngang/dọc, tách thành cửa sổ riêng được
 |---|---|
 | Dòng dịch | Dịch và hiệu đính theo từng đoạn; bấm vào ô bản dịch để sửa |
 | Chương | Danh sách chương, lọc, đổi tên, xoá |
-| Trung | Văn bản gốc; bật **Người nói** để hiện nhãn người nói → người nghe |
-| Hán Việt | Phiên âm từng chữ |
-| VietPhrase / VietPhrase một nghĩa | Dịch máy kiểu QT, đủ nghĩa `[a/b]` hoặc một nghĩa |
+| Trung / Anh / Hàn | Văn bản gốc; bật **Người nói** để hiện nhãn người nói → người nghe |
+| Hán Việt | Phiên âm từng chữ; truyện Hàn thêm phiên âm Latin, truyện Anh không có khung này |
+| VietPhrase / VietPhrase một nghĩa (truyện Anh, Hàn: Theo từ điển) | Dịch máy kiểu QT, đủ nghĩa `[a/b]` hoặc một nghĩa |
 | Dịch thô, Hiệu đính, các lớp khác | Bản dịch của bạn; bấm đúp vào đoạn để sửa |
 | Tra cứu | Nghĩa của cụm đang bôi, mục sổ tay liên quan, hỏi AI |
 | Nhân vật & xưng hô | Bảng nhân vật, đại từ ngôi ba, bảng xưng hô có hướng |
@@ -117,7 +132,7 @@ Các khung kéo thả, chia ngang/dọc, tách thành cửa sổ riêng được
 | Từ điển truyện | Names / VietPhrase riêng của truyện, gợi ý tên chưa có |
 | Duyệt thay đổi | Mọi đề xuất sửa hàng loạt; tick rồi mới áp dụng |
 | Vấn đề | Kết quả soát lỗi, bấm để nhảy tới đoạn |
-| Dịch nhanh | Dán tiếng Trung, xem Hán Việt và VietPhrase ngay |
+| Dịch nhanh | Dán tiếng Trung, Anh hoặc Hàn, xem bản máy và phiên âm ngay; ngôn ngữ được tự nhận |
 
 ### Phím tắt
 
@@ -142,7 +157,7 @@ Nguyên tắc: **không thao tác nào tự sửa văn bản**. Mọi đề xu�
 - **Xưng hô theo cặp nhân vật**: khai báo ở *Nhân vật & xưng hô* (người nói → người nghe, tự xưng, gọi đối phương, phạm vi chương). Ví dụ Tạ Linh gọi Thẩm Từ Thu là "huynh": thoại Tạ → Thẩm có "ngươi" sẽ được đề xuất đổi. Mục đánh dấu "giữ nguyên" được nhớ, không đề xuất lại.
 - **Đại từ ngôi ba cố định**: gán "y", "hắn"… cho từng nhân vật; app đề xuất sửa các chỗ lệch trong lời kể.
 - **Tìm/thay nâng cao**: regex, ranh giới từ tiếng Việt, giữ hoa/thường, giới hạn theo chương, theo lớp, chỉ trong thoại hoặc chỉ lời kể.
-- **Soát lỗi**: sót chữ Hán, lệch số đoạn/ngoặc kép, tên không thống nhất, tên mất dấu, lệch số liệu, đoạn ngắn bất thường, lọt mã.
+- **Soát lỗi**: sót chữ gốc, lệch số đoạn/ngoặc kép, tên không thống nhất, tên mất dấu, lệch số liệu, đoạn ngắn bất thường, lọt mã.
 - **Tìm kiếm toàn truyện** trên mọi lớp.
 
 ---
@@ -196,7 +211,7 @@ Nút **Xuất**: chọn chương và lớp.
 
 - Chép nguyên `dist/web/` lên host tĩnh bất kỳ; đặt trong **thư mục con** cũng chạy vì mọi đường dẫn đều tương đối.
 - Nên dùng **HTTPS**: trình duyệt chỉ cho giữ dữ liệu lâu dài và cache từ điển trên trang bảo mật.
-- Thư mục `dicts/` (khoảng 12 MB nén) là bộ từ điển gốc; trình duyệt tải một lần rồi cache lại. Host tự giải nén `.gz` hay không đều được.
+- Thư mục `dicts/` (khoảng 15 MB nén) là bộ từ điển gốc; trình duyệt tải một lần rồi cache lại. Host tự giải nén `.gz` hay không đều được.
 - Không cần cấu hình máy chủ, không có biến môi trường, không có cơ sở dữ liệu.
 - Mỗi người truy cập có kho dữ liệu riêng trong trình duyệt của họ; trang web không nhìn thấy truyện của ai.
 
@@ -241,10 +256,14 @@ Bộ gốc đi kèm, tải bằng `npm run fetch-dicts` vào `data/dicts/`:
 |---|---|---|
 | `VietPhrase.txt`, `Names.txt`, `ChinesePhienAmWords.txt`, `Pronouns.txt`, `rule.txt` | Dịch máy | `duongden/script-vietphrase-translator`, GPL-3.0 |
 | `cedict.txt` | Tra nghĩa | CC-CEDICT, CC BY-SA 4.0 |
+| `EnViet.txt` (117.218 mục) | Dịch máy và tra nghĩa tiếng Anh | Wiktionary tiếng Việt, qua bản trích của [kaikki.org](https://kaikki.org/viwiktionary/), CC BY-SA 4.0 |
+| `KoViet.txt` (45.808 mục) | Dịch máy và tra nghĩa tiếng Hàn | [Từ điển tiếng Hàn cơ sở](https://krdict.korean.go.kr) của Viện Quốc ngữ Quốc gia Hàn Quốc, qua bộ dữ liệu [basic_korean_dict](https://huggingface.co/datasets/hac541309/basic_korean_dict), CC BY-SA 2.0 KR |
+
+`EnViet.txt` và `KoViet.txt` được `scripts/lang-dicts.mjs` dựng từ dữ liệu gốc: lọc phần tiếng Việt, bỏ ví dụ, đổi sang dạng `từ={loại từ} nghĩa/nghĩa`. Hai file này chỉ nạp khi mở truyện tiếng đó hoặc dán vào Dịch nhanh. Số mục đếm lúc tải tháng 12/2026; tải lại về sau có thể khác vì Wiktionary được cập nhật thường xuyên.
 
 - Từ điển là **dữ liệu tách rời**, không nhúng vào mã nguồn; ghi nguồn trong `NGUON.md`.
-- **Nạp thêm từ điển của bạn**: Cài đặt → Từ điển → thả file `.txt` định dạng QT (hoặc `.zip`). App nhận theo tên: `VietPhrase*.txt`, `Names*.txt`, `ChinesePhienAmWords.txt`, `Pronouns.txt`, `LuatNhan.txt` / `rule.txt`; để tra nghĩa: `LacViet*.txt`, `ThieuChuu*.txt`, `Babylon*.txt`, `cedict*.txt`. File tự nạp được ưu tiên hơn bộ gốc; từng file gốc có thể tắt.
-- Thứ tự ưu tiên khi dịch: Names của truyện → Names chung → luật nhân → Pronouns → VietPhrase → phiên âm từng chữ; khớp cụm dài nhất.
+- **Nạp thêm từ điển của bạn**: Cài đặt → Từ điển → thả file `.txt` định dạng QT (hoặc `.zip`). App nhận theo tên: `VietPhrase*.txt`, `Names*.txt`, `ChinesePhienAmWords.txt`, `Pronouns.txt`, `LuatNhan.txt` / `rule.txt`; để tra nghĩa: `LacViet*.txt`, `ThieuChuu*.txt`, `Babylon*.txt`, `cedict*.txt`. Truyện Anh nhận `EnViet*.txt`, `AnhViet*.txt`; truyện Hàn nhận `KoViet*.txt`, `HanQuocViet*.txt`. File tự nạp được ưu tiên hơn bộ gốc; từng file gốc có thể tắt.
+- Thứ tự ưu tiên khi dịch truyện Trung: Names của truyện → Names chung → luật nhân → Pronouns → VietPhrase → phiên âm từng chữ; khớp cụm dài nhất.
 
 ---
 
@@ -263,7 +282,7 @@ npm run fetch-dicts
 | Lệnh | Tác dụng |
 |---|---|
 | `npm run dev` | Chạy bản web ở chế độ phát triển (Vite) |
-| `npm test` | Chạy toàn bộ test (41 test) |
+| `npm test` | Chạy toàn bộ test (54 test) |
 | `npm run typecheck` | Kiểm tra kiểu TypeScript |
 | `npm run build:web` | Nén từ điển + build bản web vào `dist/web/` |
 | `npm run build` | Build bản web và phần Electron |
@@ -301,6 +320,7 @@ Là file zip gồm: `project.json`, `chapters/NNNN.json`, `characters.json`, `ad
 
 - Không có tài khoản người dùng hay đồng bộ giữa các máy; muốn có thì phải thêm máy chủ.
 - Gán người nói bằng luật không thể đúng hết, nên mọi đề xuất đều qua bảng duyệt kèm độ tin cậy.
+- Bản máy tiếng Anh và tiếng Hàn chỉ ở mức đọc hiểu (mục 3); mới thử với các đoạn văn tự viết, chưa thử với truyện dài thật.
 - File `.doc` đời cũ chỉ lấy văn bản thuần và chưa thử trên file thật.
 - Cửa sổ tách rời và chọn thư mục bằng hộp thoại hệ thống chưa được kiểm thử kỹ.
 - File exe chưa ký số, Windows có thể hiện cảnh báo SmartScreen ở lần chạy đầu.

@@ -53,7 +53,7 @@ export function Library() {
       <header className="lib-head">
         <div>
           <h1>Tủ truyện</h1>
-          <p>Dịch thô, đối chiếu và hiệu đính truyện Trung sang Việt. Mọi thứ nằm trong máy của bạn, không gửi lên máy chủ nào.</p>
+          <p>Dịch thô, đối chiếu và hiệu đính truyện Trung, Anh, Hàn sang Việt. Mọi thứ nằm trong máy của bạn, không gửi lên máy chủ nào.</p>
         </div>
         {proj && <button className="btn primary" onClick={() => st.setDialog(null)}>Về bàn dịch <ArrowRight size={16} /></button>}
       </header>
@@ -77,7 +77,7 @@ export function Library() {
               <span className="cover ghost-cover" aria-hidden="true" />
               <div>
                 <h2>Tủ còn trống</h2>
-                <p className="muted">Thả một file tiếng Trung vào ô bên cạnh. App tự tách chương, đặt tên theo file rồi mở chương đầu.</p>
+                <p className="muted">Thả một file truyện tiếng Trung, Anh hoặc Hàn vào ô bên cạnh. App tự nhận ngôn ngữ, tách chương, đặt tên theo file rồi mở chương đầu.</p>
                 <p className="muted">Chưa có file? Mở truyện mẫu để xem app làm được gì.</p>
                 <div className="row wrap">
                   <button
@@ -100,7 +100,7 @@ export function Library() {
         <aside className="lib-side">
           <DropZone
             busy={busy}
-            hint="Thả truyện vào đây: file .txt, .docx, .doc tiếng Trung, thư mục chương, file .zip, hoặc gói .qtpkg đã sao lưu"
+            hint="Thả truyện vào đây: file .txt, .docx, .doc tiếng Trung, Anh hoặc Hàn, thư mục chương, file .zip, hoặc gói .qtpkg đã sao lưu"
             onFiles={async (f) => {
               setBusy(true);
               await quickStart(f);

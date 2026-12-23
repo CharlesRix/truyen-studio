@@ -1,4 +1,5 @@
 // Gán người nói / người nghe cho từng lời thoại trong raw bằng quy tắc.
+import { hasForeign } from '../lang/lang';
 import { escapeRegExp } from '../text';
 import type { Character, QuoteAttr } from '../types';
 import { narrationSpans, quoteSpans, type Span } from './quotes';
@@ -34,12 +35,13 @@ export class CharIndex {
     }
     zh.sort((a, b) => b.length - a.length);
     vi.sort((a, b) => b.length - a.length);
-    if (zh.length) this.zhRe = new RegExp(zh.map(escapeRegExp).join('|'), 'g');
+    if (zh.length) // Tên chữ Latin phải trọn từ ("Al" không khớp trong "Also"); chữ Hán và Hangul viết liền nên chỉ cần chứa.
+      this.zhRe = new RegExp(zh.map((z) => (hasForeign(z) ? escapeRegExp(z) : `(?<![\\p{L}\\p{N}])${escapeRegExp(z)}(?![\\p{L}\\p{N}])`)).join('|'), 'gu');
     if (vi.length)
       this.viRe = new RegExp(`(?<![\\p{L}\\p{N}])(?:${vi.map(escapeRegExp).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
   }
 
-  /** Các nhân vật xuất hiện trong văn bản tiếng Trung. */
+  /** Các nhân vật xuất hiện trong bản gốc. */
   findZh(text: string, from = 0, to = text.length): CharHit[] {
     if (!this.zhRe) return [];
     const out: CharHit[] = [];
@@ -71,11 +73,18 @@ export interface ParaAttr {
 }
 
 const SENT_END = /[。！？!?…]/;
+/** Dấu chấm hết câu của tiếng Anh, tiếng Hàn (không tính "Mr.", "3.5"). */
+const isEnd = (s: string, i: number) =>
+  SENT_END.test(s[i]) || (s[i] === '.' && !/\S/.test(s[i + 1] ?? '') && /[\p{L}\p{N})\]"”’]/u.test(s[i - 1] ?? '') && !/(?:^|\W)(?:Mr|Mrs|Ms|Dr|St|Jr|Sr)$/.test(s.slice(0, i)));
+/** Động từ dẫn thoại tiếng Anh đứng trước tên: "…" said Kael. */
+const SAID = /^(?:said|says|asked|replied|answered|whispered|muttered|murmured|shouted|yelled|cried|called|added|continued|snapped|growled|hissed|sighed|laughed|demanded|began|agreed|repeated|explained|warned|went on)\s+$/i;
+/** Lời dẫn mở đầu bằng đại từ ngôi ba, đã bỏ khoảng trắng và dấu câu. */
+const PRONOUN_LEAD = /^(?:[他她]|(?:s?he)(?:said|asked|replied|answered|whispered|muttered|murmured|shouted|yelled|added|continued|snapped|growled|sighed|laughed|smiled|nodded)|그(?:녀|가|는))/i;
 
 function lastSentence(s: string): string {
   let cut = -1;
   for (let i = s.length - 2; i >= 0; i--) {
-    if (SENT_END.test(s[i])) {
+    if (isEnd(s, i)) {
       cut = i;
       break;
     }
@@ -84,7 +93,7 @@ function lastSentence(s: string): string {
 }
 
 function firstSentence(s: string): string {
-  for (let i = 0; i < s.length; i++) if (SENT_END.test(s[i])) return s.slice(0, i + 1);
+  for (let i = 0; i < s.length; i++) if (isEnd(s, i)) return s.slice(0, i + 1);
   return s;
 }
 
@@ -156,7 +165,7 @@ export function attributeChapter(
           const tail = text.slice(start, end);
           const lead = tail.match(/^[\s，,]*/)![0].length;
           const hit = idx.findZh(tail, 0, tail.length)[0];
-          if (hit && hit.s <= lead + 1) {
+          if (hit && (hit.s <= lead + 1 || SAID.test(tail.slice(lead, hit.s)))) {
             speaker = hit.id;
             conf = 3;
           }
@@ -190,9 +199,9 @@ export function attributeChapter(
         }
         // d) Không có tên: luân phiên lượt thoại.
         if (!speaker && lastSpeaker && p - lastSpeakPara <= 3) {
-          const narrText = narr.map((sp) => text.slice(sp.s, sp.e)).join('').replace(/[\s“”"：:，,。]/g, '');
+          const narrText = narr.map((sp) => text.slice(sp.s, sp.e)).join('').replace(/[\s“”"：:，,。.]/g, '');
           // Chỉ luân phiên khi đoạn toàn lời thoại, hoặc lời kể mở đầu bằng 他/她 (không có tên người lạ).
-          if (prevSpeaker && (narrText.length === 0 || /^[他她]/.test(narrText))) {
+          if (prevSpeaker && (narrText.length === 0 || PRONOUN_LEAD.test(narrText))) {
             speaker = prevSpeaker;
             conf = narrText.length === 0 ? 2 : 1;
           }
@@ -200,7 +209,7 @@ export function attributeChapter(
       }
 
       const isVoc = (h: CharHit, q: Span) =>
-        h.s === q.s || (/[，,！!？?]/.test(text[h.e] ?? '') && /[，,。！？\s]/.test(text[h.s - 1] ?? ''));
+        h.s === q.s || (/^(?:[，,！!？?]|(?:아|야|님| ?씨)[,.!?]|\.["”])/.test(text.slice(h.e, h.e + 3)) && /[，,。！？\s]/.test(text[h.s - 1] ?? ''));
       let paraVoc: string | null = null;
       if (speaker)
         for (const q of quotes) {

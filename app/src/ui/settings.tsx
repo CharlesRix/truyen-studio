@@ -1,5 +1,6 @@
 // Cài đặt: kết nối AI (một chạm), từ điển, truyện, lưu trữ.
 import { useEffect, useRef, useState } from 'react';
+import { LANG_INFO, LANGS, type Lang } from '../core/lang/lang';
 import type { AiSettings } from '../core/types';
 import { api } from './api';
 import { DropZone, Modal } from './dialogs';
@@ -286,7 +287,7 @@ function DictTab() {
   return (
     <>
       <p className="muted small">
-        Bộ từ điển gốc đi kèm app. Bạn có thể nạp thêm file định dạng Quick Translator của riêng mình — chúng được lưu trong trình duyệt và được ưu tiên hơn bộ gốc khi trùng mục. App nhận theo tên file: VietPhrase*.txt, Names*.txt, ChinesePhienAmWords.txt, Pronouns.txt, LuatNhan.txt / rule.txt; để tra nghĩa: LacViet*.txt, ThieuChuu*.txt, Babylon*.txt, cedict*.txt.
+        Bộ từ điển gốc đi kèm app. Bạn có thể nạp thêm file định dạng Quick Translator của riêng mình — chúng được lưu trong trình duyệt và được ưu tiên hơn bộ gốc khi trùng mục. App nhận theo tên file. Truyện Trung: VietPhrase*.txt, Names*.txt, ChinesePhienAmWords.txt, Pronouns.txt, LuatNhan.txt / rule.txt; để tra nghĩa: LacViet*.txt, ThieuChuu*.txt, Babylon*.txt, cedict*.txt. Truyện Anh: EnViet*.txt hoặc AnhViet*.txt. Truyện Hàn: KoViet*.txt. Mỗi dòng là “từ=nghĩa/nghĩa”. Từ điển Anh, Hàn chỉ nạp khi mở truyện tiếng đó.
       </p>
       <DropZone
         busy={busy}
@@ -302,12 +303,13 @@ function DictTab() {
       />
       {app.dictError && <div className="log err">{app.dictError}</div>}
       <table className="tbl">
-        <thead><tr><th>File</th><th>Dùng làm</th><th>Cỡ</th><th>Nguồn</th><th></th></tr></thead>
+        <thead><tr><th>File</th><th>Dùng làm</th><th>Truyện</th><th>Cỡ</th><th>Nguồn</th><th></th></tr></thead>
         <tbody>
           {app.dictFiles.map((f) => (
             <tr key={(f.user ? 'u:' : 'b:') + f.name} className={f.off ? 'off' : ''}>
               <td>{f.name}</td>
               <td className="muted small">{f.label}</td>
+              <td className="muted small">{f.langs.map((l) => LANG_INFO[l].tag.raw).join(', ')}</td>
               <td className="muted small">{fmtBytes(f.size)}</td>
               <td className="muted small">{f.user ? 'của bạn' : 'bộ gốc'}</td>
               <td>
@@ -319,11 +321,13 @@ function DictTab() {
               </td>
             </tr>
           ))}
-          {!app.dictFiles.length && <tr><td colSpan={5} className="muted">Chưa có file từ điển nào.</td></tr>}
+          {!app.dictFiles.length && <tr><td colSpan={6} className="muted">Chưa có file từ điển nào.</td></tr>}
         </tbody>
       </table>
       <p className="muted small">
-        Đang dùng: VietPhrase {app.dict.vp.toLocaleString('vi')} mục · Names {app.dict.names.toLocaleString('vi')} · phiên âm {app.dict.hv.toLocaleString('vi')} chữ · {app.dict.rules.toLocaleString('vi')} luật nhân
+        Đang dùng: {app.lang === 'zh' ? 'VietPhrase' : LANG_INFO[app.lang].dict} {app.dict.vp.toLocaleString('vi')} mục
+        {app.lang === 'zh' && ` · Names ${app.dict.names.toLocaleString('vi')} · ${app.dict.rules.toLocaleString('vi')} luật nhân`}
+        {app.lang !== 'en' && ` · phiên âm ${app.dict.hv.toLocaleString('vi')} chữ`}
         {app.dict.extras.map((e) => ` · ${e.name} ${e.size.toLocaleString('vi')}`).join('')}.
       </p>
       <div className="row end"><button className="btn" disabled={busy} onClick={() => act(() => run(() => api.reloadDict(), 'Đã nạp lại từ điển.'))}>Nạp lại</button></div>
@@ -337,10 +341,18 @@ function ProjectTab() {
   const [ps, setPs] = useState(proj.project.settings);
   const [name, setName] = useState(proj.project.name);
   const [layers, setLayers] = useState(proj.project.layers);
+  const zh = (ps.lang ?? 'zh') === 'zh';
   return (
     <>
       <label className="field"><span>Tên truyện</span><input value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <label className="field">
+        <span>Ngôn ngữ gốc</span>
+        <select value={ps.lang ?? 'zh'} onChange={(e) => setPs({ ...ps, lang: e.target.value as Lang })}>
+          {LANGS.map((l) => <option key={l} value={l}>{LANG_INFO[l].name[0].toUpperCase() + LANG_INFO[l].name.slice(1)}</option>)}
+        </select>
+      </label>
       <div className="grid2">
+        {zh && <>
         <label className="field">
           <span>Số trong luật nhân</span>
           <select value={ps.engine.numberStyle} onChange={(e) => setPs({ ...ps, engine: { ...ps.engine, numberStyle: e.target.value as 'words' | 'digits' } })}>
@@ -355,6 +367,7 @@ function ProjectTab() {
             <option value="1">Names chung luôn thắng VietPhrase</option>
           </select>
         </label>
+        </>}
         <label className="field">
           <span>Ngoặc kép chuẩn</span>
           <select value={ps.quoteStyle} onChange={(e) => setPs({ ...ps, quoteStyle: e.target.value as 'straight' | 'curly' })}>
@@ -370,7 +383,7 @@ function ProjectTab() {
           </select>
         </label>
       </div>
-      <label className="chk"><input type="checkbox" checked={ps.engine.useRules} onChange={(e) => setPs({ ...ps, engine: { ...ps.engine, useRules: e.target.checked } })} /> Dùng luật nhân khi dịch</label>
+      {zh && <label className="chk"><input type="checkbox" checked={ps.engine.useRules} onChange={(e) => setPs({ ...ps, engine: { ...ps.engine, useRules: e.target.checked } })} /> Dùng luật nhân khi dịch</label>}
       <label className="field">
         <span>Ghi chú văn phong gửi kèm cho AI (thể loại, giọng kể, quy ước riêng)</span>
         <textarea rows={4} value={ps.aiNotes ?? ''} onChange={(e) => setPs({ ...ps, aiNotes: e.target.value })} />
@@ -396,6 +409,7 @@ function ProjectTab() {
             const r = await run(() => api.saveProjectSettings({ settings: ps, name, layers }), 'Đã lưu cài đặt truyện.');
             if (r) {
               st.patchProject({ project: r.project });
+              setLayers(r.project.layers);
               await st.refreshApp();
               await st.reloadChapter();
             }

@@ -138,7 +138,7 @@ export function ChapterList() {
             );
           })}
         </div>
-        {!list.length && <div className="pane-empty">{chapters.length ? 'Không có chương khớp.' : 'Chưa có chương. Dùng “Nhập” để thêm file tiếng Trung.'}</div>}
+        {!list.length && <div className="pane-empty">{chapters.length ? 'Không có chương khớp.' : 'Chưa có chương. Dùng “Nhập” để thêm file truyện gốc.'}</div>}
       </div>
       {menu && (
         <div className="menu ctx" style={{ left: menu.x, top: menu.y }}>

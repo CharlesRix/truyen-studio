@@ -1,6 +1,7 @@
 // Sinh đề xuất đổi xưng hô theo cặp nhân vật và đại từ ngôi ba cố định.
 import { attributeChapter, CharIndex, type ParaAttr } from '../dialogue/attribute';
 import { narrationSpans, quoteSpans, type Span } from '../dialogue/quotes';
+import { hasSecondPerson, thirdPersons } from '../lang/lang';
 import { layerGroups } from '../project/groups';
 import { matchCase, wordRegex } from '../text';
 import type { AddressRule, Chapter, Character, Edit, Proposal, QuoteAttr } from '../types';
@@ -114,7 +115,7 @@ export function addressProposals(
       collectEdits(text, vq, rule.selfFrom, rule.self, edits, true);
       if (!edits.length) return;
       const rawText = paired ? rq.text : rawQuotes.map((q) => q.text).join('');
-      const has2nd = /[你您](?!们|們)/.test(rawText);
+      const has2nd = hasSecondPerson(rawText);
       const entry = byRule.get(rule.id) ?? { rule, edits: [], conf: 3, has2nd: false };
       entry.edits.push(...edits);
       entry.conf = Math.min(entry.conf, paired ? conf : Math.min(conf, 2));
@@ -135,15 +136,13 @@ export function addressProposals(
         conf: Math.max(1, has2nd ? conf : Math.min(conf, 1)),
         edits,
         before: text,
-        info: has2nd ? undefined : 'raw không có 你/您 trong lời thoại này',
+        info: has2nd ? undefined : 'raw không có đại từ ngôi hai trong lời thoại này',
         key,
       });
     }
   }
   return out;
 }
-
-const THIRD_ZH = /[他她]/g;
 
 /** Đề xuất đưa đại từ ngôi ba trong lời kể về đại từ cố định của nhân vật. */
 export function thirdPersonProposals(
@@ -178,13 +177,12 @@ export function thirdPersonProposals(
       for (const sp of narrationSpans(raw, analysis.paras[si].quotes)) {
         const part = raw.slice(sp.s, sp.e);
         const hits = idx.findZh(part);
-        THIRD_ZH.lastIndex = 0;
-        let m: RegExpExecArray | null;
-        while ((m = THIRD_ZH.exec(part))) {
+        for (const m of thirdPersons(raw, sp.s, sp.e)) {
           c++;
-          let clauseStart = m.index;
-          while (clauseStart > 0 && !/[，。！？；,;…—]/.test(part[clauseStart - 1])) clauseStart--;
-          afterName.push(hits.some((h) => h.s >= clauseStart && h.e <= m!.index) && part[m.index + 1] !== '的');
+          const at = m.s - sp.s;
+          let clauseStart = at;
+          while (clauseStart > 0 && !/[，。！？；,;…—.!?]/.test(part[clauseStart - 1])) clauseStart--;
+          afterName.push(hits.some((h) => h.s >= clauseStart && h.e <= at) && part[at + 1] !== '的');
         }
       }
       zhCount += c;
@@ -226,14 +224,14 @@ export function thirdPersonProposals(
       if (uniq.length === 1 && uniq[0] && byId.get(uniq[0])?.third) {
         for (const o of occ) want(o, byId.get(uniq[0])!.third);
         conf = 3;
-        info = `AI: mọi 他 chỉ ${byId.get(uniq[0])!.vi}`;
+        info = `AI: mọi đại từ ngôi ba chỉ ${byId.get(uniq[0])!.vi}`;
       } else if (occ.length === zhCount) {
         occ.forEach((o, k) => {
           const c = byId.get(referents[k]);
           if (c?.third) want(o, c.third);
         });
         conf = 2;
-        info = 'AI: ghép theo thứ tự 他 trong raw';
+        info = 'AI: ghép theo thứ tự đại từ trong raw';
       }
     } else {
       const single = present.length === 1 ? byId.get(present[0]) : undefined;
@@ -251,7 +249,7 @@ export function thirdPersonProposals(
           for (const o of occ) want(o, single.third);
           conf = others ? 1 : alone && zhCount > 0 ? 3 : 2;
           info = others
-            ? `đoạn chỉ nhắc ${single.vi} nhưng có 他 có vẻ chỉ người khác`
+            ? `đoạn chỉ nhắc ${single.vi} nhưng có đại từ có vẻ chỉ người khác`
             : alone
               ? `đoạn chỉ nhắc ${single.vi}`
               : `đoạn chỉ nhắc ${single.vi}, đoạn trước có người khác`;

@@ -69,9 +69,9 @@ export function NoteDialog() {
   return (
     <Modal title={draft.from ? 'Sửa mục sổ tay' : 'Thêm vào sổ tay'} onClose={close} wide>
       <div className="grid2">
-        <label className="field"><span>Cụm gốc (chữ Hán hoặc từ cần ghi nhớ)</span><input className="zh" autoFocus={!e.source} value={e.source} onChange={(ev) => set({ source: ev.target.value })} /></label>
+        <label className="field"><span>Cụm gốc (trong raw, hoặc từ cần ghi nhớ)</span><input className="zh" autoFocus={!e.source} value={e.source} onChange={(ev) => set({ source: ev.target.value })} /></label>
         <label className="field"><span>Cách dịch / giữ lại trong bản Việt</span><input autoFocus={!!e.source} value={e.retained} onChange={(ev) => set({ retained: ev.target.value })} /></label>
-        <label className="field"><span>Âm Hán Việt</span><input value={e.hv ?? ''} onChange={(ev) => set({ hv: ev.target.value })} placeholder="tự điền khi lưu nếu để trống" /></label>
+        <label className="field"><span>Âm Hán Việt / phiên âm</span><input value={e.hv ?? ''} onChange={(ev) => set({ hv: ev.target.value })} placeholder="tự điền khi lưu nếu để trống" /></label>
         <label className="field">
           <span>Loại</span>
           <input value={e.kind ?? ''} onChange={(ev) => set({ kind: ev.target.value })} list="note-kinds" placeholder="nhân vật, địa danh, công pháp…" />
@@ -88,7 +88,7 @@ export function NoteDialog() {
           <select value={e.use ?? ''} onChange={(ev) => set({ use: ev.target.value as GlossaryEntry['use'] })}>
             <option value="">Không — chỉ để tra cứu</option>
             <option value="name">Như tên riêng (Name) — luôn dịch theo cách này</option>
-            <option value="vp">Như VietPhrase</option>
+            <option value="vp">Như cụm từ (VietPhrase)</option>
           </select>
         </label>
       </div>

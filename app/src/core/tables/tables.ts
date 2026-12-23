@@ -1,6 +1,7 @@
 // Nhập bảng tên / nhân vật / xưng hô / sổ tay từ Excel, CSV hoặc dán từ bảng tính:
 // đoán loại bảng, đoán cột, chuyển dòng thành dữ liệu và gộp với dữ liệu đang có.
-import { hasHan, stripDiacritics } from '../text';
+import { hasForeign } from '../lang/lang';
+import { stripDiacritics } from '../text';
 import type { AddressRule, Character, GlossaryEntry, NoteRef } from '../types';
 
 export interface Table {
@@ -68,11 +69,11 @@ interface FieldDef {
 // Trường đặc thù đứng trước để không bị trường chung "ăn" mất cột.
 export const FIELDS: Record<TableKind, FieldDef[]> = {
   names: [
-    { key: 'zh', label: 'Chữ Hán', alias: /han|trung|zh|chinese|raw|goc|nguon|source|key|khoa/, required: true },
+    { key: 'zh', label: 'Bản gốc', alias: /han|trung|zh|chinese|raw|goc|nguon|source|key|khoa/, required: true },
     { key: 'vi', label: 'Tiếng Việt', alias: /viet|\bvi\b|nghia|dich|value|ten/, required: true },
   ],
   vp: [
-    { key: 'zh', label: 'Chữ Hán', alias: /han|trung|zh|chinese|raw|goc|nguon|source|key|khoa/, required: true },
+    { key: 'zh', label: 'Bản gốc', alias: /han|trung|zh|chinese|raw|goc|nguon|source|key|khoa/, required: true },
     { key: 'vi', label: 'Tiếng Việt', alias: /viet|\bvi\b|nghia|dich|value/, required: true },
   ],
   chars: [
@@ -81,7 +82,7 @@ export const FIELDS: Record<TableKind, FieldDef[]> = {
     { key: 'role', label: 'Vai', alias: /\bvai|role/ },
     { key: 'color', label: 'Màu', alias: /\bmau|color/ },
     { key: 'note', label: 'Ghi chú', alias: /ghi chu|note|mo ta/ },
-    { key: 'zh', label: 'Trong raw (chữ Hán)', alias: /raw|han|trung|zh|chinese|goc/, required: true },
+    { key: 'zh', label: 'Trong raw', alias: /raw|han|trung|zh|chinese|goc/, required: true },
     { key: 'vi', label: 'Tên Việt', alias: /ten|name|viet/, required: true },
   ],
   address: [
@@ -128,9 +129,9 @@ export function guessColumns(kind: TableKind, header: string[]): Record<string, 
   return cols;
 }
 
-/** Dòng đầu có phải tiêu đề không: không có chữ Hán và khớp được ít nhất một trường bắt buộc. */
+/** Dòng đầu có phải tiêu đề không: không có chữ Hán/Hàn và khớp được ít nhất một trường bắt buộc. */
 export function looksLikeHeader(kind: TableKind, row: string[]): boolean {
-  if (!row.length || row.some((c) => hasHan(c))) return false;
+  if (!row.length || row.some((c) => hasForeign(c))) return false;
   const cols = guessColumns(kind, row);
   return FIELDS[kind].some((f) => f.required && cols[f.key] >= 0);
 }
@@ -181,12 +182,12 @@ export function rowsToPairs(rows: string[][], cols: Record<string, number>): Con
   rows.forEach((r, n) => {
     let zh = cell(r, cols.zh);
     let vi = cell(r, cols.vi);
-    // Người dùng hay để cột Việt trước cột Hán: tự đảo.
-    if (!hasHan(zh) && hasHan(vi)) [zh, vi] = [vi, zh];
+    // Người dùng hay để cột Việt trước cột gốc: tự đảo.
+    if (!hasForeign(zh) && hasForeign(vi)) [zh, vi] = [vi, zh];
     // Dòng kiểu QT "沈辞秋=Thẩm Từ Thu" nằm gọn trong một ô.
     if (zh.includes('=') && !vi) [zh, vi] = [zh.slice(0, zh.indexOf('=')).trim(), zh.slice(zh.indexOf('=') + 1).trim()];
     if (!zh && !vi) return;
-    if (!zh || !vi) return void warnings.push(`Dòng ${n + 1}: thiếu ${zh ? 'tiếng Việt' : 'chữ Hán'} — bỏ qua.`);
+    if (!zh || !vi) return void warnings.push(`Dòng ${n + 1}: thiếu ${zh ? 'tiếng Việt' : 'cụm gốc'} — bỏ qua.`);
     items.push([zh, vi]);
   });
   return { items, warnings };
@@ -200,8 +201,9 @@ export function rowsToChars(rows: string[][], cols: Record<string, number>): Con
   rows.forEach((r, n) => {
     let vi = cell(r, cols.vi);
     let zhText = cell(r, cols.zh);
-    if (!hasHan(zhText) && hasHan(vi)) [vi, zhText] = [zhText, vi];
-    const zh = split(zhText).filter(hasHan);
+    if (!hasForeign(zhText) && hasForeign(vi)) [vi, zhText] = [zhText, vi];
+    const all = split(zhText);
+    const zh = all.some(hasForeign) ? all.filter(hasForeign) : all;
     if (!vi && !zh.length) return;
     if (!vi || !zh.length) return void warnings.push(`Dòng ${n + 1}: nhân vật cần cả tên Việt lẫn tên trong raw — bỏ qua.`);
     const color = cell(r, cols.color);

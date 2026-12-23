@@ -1,5 +1,6 @@
 // Căn đoạn raw ↔ bản dịch bằng quy hoạch động (độ dài + mốc ngoặc kép + tên riêng).
 import { quoteSpans } from '../dialogue/quotes';
+import { countHangul, rawIncludes } from '../lang/lang';
 import { countHan } from '../text';
 import type { Segment } from '../types';
 
@@ -18,9 +19,10 @@ function zhLen(s: string): number {
   return s.replace(/\s/g, '').length;
 }
 
-/** Bỏ các dòng tiếng Trung lẫn trong bản dịch (ví dụ file xen raw và bản Việt). */
-export function dropHanLines(paras: string[]): string[] {
-  return paras.filter((p) => countHan(p) / Math.max(1, p.length) < 0.3);
+/** Bỏ các dòng bản gốc lẫn trong bản dịch (ví dụ file xen raw và bản Việt); raw chữ Latin thì so trùng cả dòng. */
+export function dropSourceLines(paras: string[], raw: string[] = []): string[] {
+  const same = new Set(raw.filter((r) => /[A-Za-z]+\W+[A-Za-z]+\W+[A-Za-z]+/.test(r)));
+  return paras.filter((p) => (countHan(p) + countHangul(p)) / Math.max(1, p.length) < 0.3 && !same.has(p));
 }
 
 export function alignParagraphs(raw: string[], vi: string[], names: Array<[string, string]> = []): AlignUnit[] {
@@ -37,7 +39,7 @@ export function alignParagraphs(raw: string[], vi: string[], names: Array<[strin
   const vStartQ = vi.map((s) => /^["“]/.test(s));
   const viLower = vi.map((s) => s.toLowerCase());
   const nm = names.filter(([z, v]) => z.length >= 2 && v).map(([z, v]) => [z, v.toLowerCase()] as [string, string]);
-  const rNames = raw.map((s) => nm.filter(([z]) => s.includes(z)).map(([, v]) => v));
+  const rNames = raw.map((s) => nm.filter(([z]) => rawIncludes(s, z)).map(([, v]) => v));
   const ratio = vl.reduce((a, b) => a + b, 0) / Math.max(1, rl.reduce((a, b) => a + b, 0));
 
   const pre = (arr: number[]) => {

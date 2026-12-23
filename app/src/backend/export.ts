@@ -215,12 +215,12 @@ export function notesMarkdown(list: GlossaryEntry[]): string[] {
 
 export function glossaryMarkdown(store: ProjectStore): string {
   const lines: string[] = [`# Từ điển và chú thích — ${store.project.name}`, ''];
-  lines.push('## Nhân vật', '', '| Chữ Hán | Tên Việt | Vai | Ngôi ba | Cách gọi khác |', '|---|---|---|---|---|');
+  lines.push('## Nhân vật', '', '| Bản gốc | Tên Việt | Vai | Ngôi ba | Cách gọi khác |', '|---|---|---|---|---|');
   for (const c of store.chars) lines.push(`| ${c.zh.join(' / ')} | ${c.vi} | ${c.role} | ${c.third || '—'} | ${c.viAlt.join(', ')} |`);
   lines.push('', '## Xưng hô', '', '| Người nói → người nghe | Tự xưng | Gọi đối phương | Phạm vi | Ghi chú |', '|---|---|---|---|---|');
   for (const r of store.address)
     lines.push(`| ${charName(store, r.speaker)} → ${charName(store, r.listener)} | ${r.self || '—'} | ${r.other || '—'} | ${r.chFrom ?? ''}–${r.chTo ?? ''} | ${r.note ?? ''}${r.enabled ? '' : ' (tắt)'} |`);
-  lines.push('', '## Tên riêng của truyện', '', '| Chữ Hán | Tiếng Việt |', '|---|---|');
+  lines.push('', '## Tên riêng của truyện', '', '| Bản gốc | Tiếng Việt |', '|---|---|');
   for (const [k, v] of store.names) lines.push(`| ${k} | ${v} |`);
   lines.push('', '## Sổ tay từ điển', '', ...notesMarkdown(store.glossary));
   return lines.join('\n');
@@ -293,11 +293,11 @@ async function buildHtml(store: ProjectStore, opt: ExportOptions, getText: TextG
   head.push(`<nav>${nav.join(' · ')}</nav>`);
   if (opt.glossary) {
     body.push('<h2 id="glossary">Từ điển và chú thích</h2>');
-    body.push('<h3>Nhân vật</h3><table><thead><tr><th>Chữ Hán</th><th>Tên Việt</th><th>Vai</th><th>Ngôi ba</th></tr></thead><tbody>');
+    body.push('<h3>Nhân vật</h3><table><thead><tr><th>Bản gốc</th><th>Tên Việt</th><th>Vai</th><th>Ngôi ba</th></tr></thead><tbody>');
     for (const c of store.chars) body.push(`<tr><td class="zh">${esc(c.zh.join(' / '))}</td><td>${esc(c.vi)}</td><td>${esc(c.role)}</td><td>${esc(c.third || '—')}</td></tr>`);
     body.push('</tbody></table><h3>Xưng hô</h3><table><thead><tr><th>Người nói → người nghe</th><th>Tự xưng</th><th>Gọi đối phương</th><th>Ghi chú</th></tr></thead><tbody>');
     for (const r of store.address) body.push(`<tr><td>${esc(charName(store, r.speaker))} → ${esc(charName(store, r.listener))}</td><td>${esc(r.self || '—')}</td><td>${esc(r.other || '—')}</td><td>${esc(r.note ?? '')}</td></tr>`);
-    body.push('</tbody></table><h3>Tên riêng</h3><table><thead><tr><th>Chữ Hán</th><th>Tiếng Việt</th></tr></thead><tbody>');
+    body.push('</tbody></table><h3>Tên riêng</h3><table><thead><tr><th>Bản gốc</th><th>Tiếng Việt</th></tr></thead><tbody>');
     for (const [k, v] of store.names) body.push(`<tr><td class="zh">${esc(k)}</td><td>${esc(v)}</td></tr>`);
     body.push('</tbody></table><h3>Sổ tay từ điển</h3><table><thead><tr><th>Cụm gốc</th><th>Tiếng Việt</th><th>Loại</th><th>Nghĩa</th><th>Trong truyện</th><th>Nhắc tới ở</th><th>Ghi chú</th></tr></thead><tbody>');
     for (const g of store.glossary)
@@ -371,7 +371,7 @@ export function addNameSheets(wb: Book, store: ProjectStore) {
   const add = (title: string, map: Map<string, string>) => {
     const nm = wb.addWorksheet(title, { views: [{ state: 'frozen', ySplit: 1 }] });
     nm.columns = [
-      { header: 'Chữ Hán', key: 'k', width: 22 },
+      { header: 'Bản gốc', key: 'k', width: 22 },
       { header: 'Tiếng Việt', key: 'v', width: 36 },
     ];
     for (const [k, v] of map) nm.addRow({ k, v });
@@ -475,11 +475,11 @@ async function buildDocx(store: ProjectStore, opt: ExportOptions, getText: TextG
   if (opt.glossary) {
     children.push(new Paragraph({ text: 'Từ điển và chú thích', heading: HeadingLevel.HEADING_1, pageBreakBefore: true }));
     children.push(new Paragraph({ text: 'Nhân vật', heading: HeadingLevel.HEADING_2 }));
-    children.push(table(['Chữ Hán', 'Tên Việt', 'Vai', 'Ngôi ba', 'Cách gọi khác'], store.chars.map((c) => [c.zh.join(' / '), c.vi, c.role, c.third || '—', c.viAlt.join(', ')]), [0]));
+    children.push(table(['Bản gốc', 'Tên Việt', 'Vai', 'Ngôi ba', 'Cách gọi khác'], store.chars.map((c) => [c.zh.join(' / '), c.vi, c.role, c.third || '—', c.viAlt.join(', ')]), [0]));
     children.push(new Paragraph({ text: 'Xưng hô', heading: HeadingLevel.HEADING_2 }));
     children.push(table(['Người nói → người nghe', 'Tự xưng', 'Gọi đối phương', 'Ghi chú'], store.address.map((r) => [`${charName(store, r.speaker)} → ${charName(store, r.listener)}`, r.self || '—', r.other || '—', (r.note ?? '') + (r.enabled ? '' : ' (tắt)')])));
     children.push(new Paragraph({ text: 'Tên riêng', heading: HeadingLevel.HEADING_2 }));
-    children.push(table(['Chữ Hán', 'Tiếng Việt'], [...store.names.entries()].map(([k, v]) => [k, v]), [0]));
+    children.push(table(['Bản gốc', 'Tiếng Việt'], [...store.names.entries()].map(([k, v]) => [k, v]), [0]));
     if (store.glossary.length) {
       children.push(new Paragraph({ text: 'Sổ tay từ điển', heading: HeadingLevel.HEADING_2 }));
       children.push(

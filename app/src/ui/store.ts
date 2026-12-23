@@ -1,6 +1,7 @@
 // Trạng thái giao diện.
 import { create } from 'zustand';
 import type { ProgressInfo } from '../backend/service';
+import type { Lang } from '../core/lang/lang';
 import type { Chapter, GlossaryEntry, QuoteAttr, Segment } from '../core/types';
 import { api, type AppState, type Conv, type HistoryEntry, type NoteScope, type ProjectPayload } from './api';
 
@@ -244,6 +245,9 @@ export const useStore = create<State>((set, get) => ({
     set({ coach: c });
   },
 }));
+
+/** Ngôn ngữ gốc của truyện đang mở. */
+export const useLang = (): Lang => useStore((s) => s.proj?.project.settings.lang ?? 'zh');
 
 export function lastProject(): string | null {
   return ls<string | null>('ts.lastProject', null);

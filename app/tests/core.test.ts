@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alignParagraphs, applyAlignment, dropHanLines } from '../src/core/align/align';
+import { alignParagraphs, applyAlignment, dropSourceLines } from '../src/core/align/align';
 import { attributeChapter, CharIndex } from '../src/core/dialogue/attribute';
 import { narrationSpans, quoteSpans } from '../src/core/dialogue/quotes';
 import { buildLayer, DictSet, parseCedict, parseDict } from '../src/core/dict/dictset';
@@ -185,7 +185,7 @@ describe('căn đoạn', () => {
     expect(segs[2].t.x).toBe('"Vào đi."');
   });
   it('lọc dòng tiếng Trung lẫn trong bản dịch', () => {
-    expect(dropHanLines(['沈辞秋颤抖着端过一碗药。', 'Thẩm Từ Thu run rẩy.'])).toEqual(['Thẩm Từ Thu run rẩy.']);
+    expect(dropSourceLines(['沈辞秋颤抖着端过一碗药。', 'Thẩm Từ Thu run rẩy.'])).toEqual(['Thẩm Từ Thu run rẩy.']);
   });
 });
 

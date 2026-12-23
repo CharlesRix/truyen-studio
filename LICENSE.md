@@ -34,7 +34,9 @@ Các thành phần dưới đây theo giấy phép riêng của chúng. Điều 
 | Thành phần | Giấy phép |
 |---|---|
 | VietPhrase, Names, ChinesePhienAmWords, Pronouns, rule ([duongden/script-vietphrase-translator](https://github.com/duongden/script-vietphrase-translator)) | GPL-3.0 |
-| CC-CEDICT | CC BY-SA 4.0 |
+| [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) | CC BY-SA 4.0 |
+| Từ điển Anh–Việt `EnViet.txt`: rút gọn từ [Wiktionary tiếng Việt](https://vi.wiktionary.org) qua bản trích của [kaikki.org](https://kaikki.org/viwiktionary/) | CC BY-SA 4.0 |
+| Từ điển Hàn–Việt `KoViet.txt`: rút gọn từ [Từ điển tiếng Hàn cơ sở](https://krdict.korean.go.kr) của Viện Quốc ngữ Quốc gia Hàn Quốc, qua bộ dữ liệu [basic_korean_dict](https://huggingface.co/datasets/hac541309/basic_korean_dict) | CC BY-SA 2.0 KR |
 | Phông Be Vietnam Pro, Bricolage Grotesque | OFL-1.1 |
 | Biểu tượng Lucide | ISC |
 | Các thư viện npm trong `app/package.json` | theo từng thư viện |

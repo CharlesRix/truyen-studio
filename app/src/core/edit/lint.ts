@@ -1,11 +1,12 @@
 // Soát lỗi bản dịch so với raw. Trả về danh sách vấn đề và các đề xuất sửa tự động.
 import { quoteSpans } from '../dialogue/quotes';
 import { layerGroups } from '../project/groups';
-import { countHan, escapeRegExp, hasHan, matchCase, stripDiacritics } from '../text';
+import { countHangul, hasForeign, rawIncludes, scriptOf, type Lang } from '../lang/lang';
+import { countHan, escapeRegExp, matchCase, stripDiacritics } from '../text';
 import type { Chapter, Edit, Issue, Proposal } from '../types';
 
 export interface LintOptions {
-  /** Tên riêng của truyện: [chữ Hán, tên Việt chuẩn, các cách gọi khác được chấp nhận]. */
+  /** Tên riêng của truyện: [tên trong raw, tên Việt chuẩn, các cách gọi khác được chấp nhận]. */
   names: Array<[string, string, string[]?]>;
   quoteStyle: 'straight' | 'curly';
   ellipsis: '...' | '…';
@@ -17,7 +18,7 @@ export type LintCheck =
   | 'untranslated' | 'empty' | 'quotes' | 'length' | 'name_missing' | 'name_variant' | 'number' | 'code' | 'marker' | 'style';
 
 export const LINT_LABELS: Record<LintCheck, string> = {
-  untranslated: 'Sót chữ Hán',
+  untranslated: 'Sót chữ gốc',
   empty: 'Đoạn chưa dịch',
   quotes: 'Lệch số lời thoại',
   length: 'Độ dài bất thường',
@@ -27,6 +28,21 @@ export const LINT_LABELS: Record<LintCheck, string> = {
   code: 'Lọt mã / ký tự lạ',
   marker: 'Đánh dấu cần soát',
   style: 'Dấu câu, khoảng trắng',
+};
+
+/** Từ tiếng Anh thường gặp mà không trùng với âm tiết tiếng Việt viết không dấu. */
+const EN_WORDS = /\b(?:the|and|of|was|were|his|her|they|with|that|have|had|you|this|from|she|would|could|your|there|been|which|when|what|said)\b/gi;
+/** Một cụm từ bốn từ tiếng Anh trở lên còn sót trong bản dịch. */
+function englishRun(text: string): string | null {
+  for (const m of text.matchAll(/[A-Za-z'’]+(?:[ ,;]+[A-Za-z'’]+){3,}/g)) if ((m[0].match(EN_WORDS)?.length ?? 0) >= 2) return m[0];
+  return null;
+}
+
+/** Độ dài bản Việt so với raw: [đơn vị đếm, tối thiểu để xét, tỉ lệ ngắn, tỉ lệ dài, tên đơn vị]. */
+const LENGTH: Record<Lang, [(s: string) => number, number, number, number, string]> = {
+  zh: [countHan, 12, 1.8, 10, 'chữ Hán'],
+  ko: [countHangul, 15, 1, 7, 'âm tiết Hàn'],
+  en: [(s) => s.length, 60, 0.45, 2.6, 'ký tự tiếng Anh'],
 };
 
 export function lintChapter(ch: Chapter, layer: string, opt: LintOptions): { issues: Issue[]; fixes: Proposal[] } {
@@ -57,24 +73,26 @@ export function lintChapter(ch: Chapter, layer: string, opt: LintOptions): { iss
       if (on('empty') && raw.trim()) add(g.i, 'empty', 'high', 'Đoạn raw chưa có bản dịch ở lớp này.', { raw_quote: raw.slice(0, 80) });
       continue;
     }
-    if (on('untranslated') && hasHan(text)) {
-      const m = text.match(/[㐀-䶿一-鿿]+/g) ?? [];
-      add(g.i, 'untranslated', 'high', `Còn chữ Hán trong bản dịch: ${m.slice(0, 5).join(' ')}`, { vi_quote: m[0] });
+    const lang = scriptOf(raw);
+    if (on('untranslated')) {
+      const left = hasForeign(text) ? (text.match(/[㐀-䶿一-鿿]+|[가-힣]+/g) ?? []) : lang === 'en' ? [englishRun(text) ?? ''].filter(Boolean) : [];
+      if (left.length) add(g.i, 'untranslated', 'high', `Còn ${lang === 'en' && !hasForeign(text) ? 'câu tiếng Anh' : lang === 'ko' ? 'chữ Hàn' : 'chữ Hán'} trong bản dịch: ${left.slice(0, 5).join(' ').slice(0, 80)}`, { vi_quote: left[0] });
     }
     const rq = quoteSpans(raw).length;
     const vq = quoteSpans(text).length;
     if (on('quotes') && rq !== vq)
       add(g.i, 'quotes', 'low', `Raw có ${rq} lời thoại, bản dịch có ${vq}.`);
-    const zh = countHan(raw);
-    if (on('length') && zh >= 12) {
+    const [count, minLen, short, long, unit] = LENGTH[lang];
+    const zh = count(raw);
+    if (on('length') && zh >= minLen) {
       const r = text.length / zh;
-      if (r < 1.8) add(g.i, 'length', 'medium', `Bản dịch ngắn bất thường (${text.length} ký tự cho ${zh} chữ Hán) — nghi sót ý.`);
-      else if (r > 10) add(g.i, 'length', 'low', `Bản dịch dài bất thường (${text.length} ký tự cho ${zh} chữ Hán) — nghi thêm ý hoặc lệch đoạn.`);
+      if (r < short) add(g.i, 'length', 'medium', `Bản dịch ngắn bất thường (${text.length} ký tự cho ${zh} ${unit}) — nghi sót ý.`);
+      else if (r > long) add(g.i, 'length', 'low', `Bản dịch dài bất thường (${text.length} ký tự cho ${zh} ${unit}) — nghi thêm ý hoặc lệch đoạn.`);
     }
     if (on('name_missing')) {
       const lower = text.toLowerCase();
       for (const [z, vi, alts] of opt.names) {
-        if (z.length < 2 || !vi || !raw.includes(z)) continue;
+        if (z.length < 2 || !vi || !rawIncludes(raw, z)) continue;
         if (lower.includes(vi.toLowerCase())) continue;
         if (alts?.some((a) => a && lower.includes(a.toLowerCase()))) continue;
         add(g.i, 'name_missing', 'low', `Raw có 「${z}」 nhưng bản dịch không có "${vi}".`, { raw_quote: z });
@@ -84,7 +102,7 @@ export function lintChapter(ch: Chapter, layer: string, opt: LintOptions): { iss
       const loose = stripDiacritics(text);
       const edits: Edit[] = [];
       for (const v of variantRes) {
-        if (!raw.includes(v.zh)) continue;
+        if (!rawIncludes(raw, v.zh)) continue;
         v.loose.lastIndex = 0;
         let m: RegExpExecArray | null;
         if (loose.length === text.length)
