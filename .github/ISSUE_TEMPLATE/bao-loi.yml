@@ -1,0 +1,48 @@
+name: Báo lỗi
+description: App chạy sai, bị treo, cài không được, mất chữ
+title: "[Lỗi] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Phiếu này **công khai**. Đừng dán khoá API, email, thông tin riêng hay cả chương truyện; một hai câu đủ gây lỗi là được.
+  - type: textarea
+    id: mo-ta
+    attributes:
+      label: Chuyện gì xảy ra?
+      description: App làm gì, và bạn nghĩ nó phải làm gì?
+    validations:
+      required: true
+  - type: textarea
+    id: cac-buoc
+    attributes:
+      label: Các bước để gặp lại lỗi
+      placeholder: |
+        1. Mở truyện mẫu
+        2. Bấm …
+        3. Thấy …
+    validations:
+      required: true
+  - type: input
+    id: phien-ban
+    attributes:
+      label: Phiên bản và cách chạy
+      description: Số phiên bản ở cuối ngăn Hướng dẫn trong app. Mở phiếu từ trong app thì ô này được điền sẵn.
+      placeholder: "0.2.0, bản exe"
+    validations:
+      required: true
+  - type: input
+    id: may
+    attributes:
+      label: Hệ điều hành và trình duyệt
+      placeholder: "Windows 11, Chrome"
+    validations:
+      required: false
+  - type: textarea
+    id: them
+    attributes:
+      label: Ảnh chụp hoặc thông báo lỗi
+      description: Kéo ảnh vào ô này. Lỗi lúc cài thì dán nội dung cửa sổ lệnh.
+    validations:
+      required: false

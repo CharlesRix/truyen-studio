@@ -1,0 +1,20 @@
+# Repo chỉ theo dõi những gì được liệt kê dưới đây; mọi thư mục khác đặt cạnh app/ trên máy đều bị bỏ qua.
+/*
+!/.gitignore
+!/.gitattributes
+!/.github/
+!/README.md
+!/LICENSE.md
+!/CLAUDE.md
+!/AGENTS.md
+!/app/
+!/.claude/
+/.claude/*
+!/.claude/launch.json
+
+# rác chung
+*.tmp
+Thumbs.db
+.DS_Store
+.env
+.env.*

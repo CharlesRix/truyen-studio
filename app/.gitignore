@@ -1,0 +1,6 @@
+node_modules
+dist
+release
+data/dicts/*.txt
+src/ui/public/dicts
+*.log

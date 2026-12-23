@@ -1,0 +1,40 @@
+name: Đăng ký sử dụng (không bắt buộc)
+description: Cho tác giả biết bạn đang dùng Truyện Studio
+title: "[Đăng ký sử dụng]"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cảm ơn bạn đã dùng Truyện Studio. Bạn không cần gửi phiếu này để dùng app; nó chỉ giúp tác giả biết có ai đang dùng. Phiếu **công khai**, đừng ghi email, số điện thoại hay thông tin riêng.
+  - type: dropdown
+    id: cach-dung
+    attributes:
+      label: Bạn dùng app theo cách nào?
+      multiple: true
+      options:
+        - Bản web chạy trên máy
+        - Bản exe trên Windows
+        - Đưa bản web lên trang của mình
+        - Sửa mã hoặc fork
+    validations:
+      required: true
+  - type: input
+    id: muc-dich
+    attributes:
+      label: Bạn dùng để làm gì?
+      placeholder: "Ví dụ: dịch truyện cho nhóm, tự đọc, học tiếng Trung"
+    validations:
+      required: false
+  - type: textarea
+    id: gop-y
+    attributes:
+      label: Góp ý (không bắt buộc)
+    validations:
+      required: false
+  - type: checkboxes
+    id: dong-y
+    attributes:
+      label: Xác nhận
+      options:
+        - label: Tôi đã đọc [Điều khoản sử dụng](https://github.com/CharlesRix/truyen-studio/blob/main/LICENSE.md) và hiểu phiếu này công khai.
+          required: true

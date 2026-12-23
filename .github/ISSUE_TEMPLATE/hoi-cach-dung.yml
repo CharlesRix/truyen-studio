@@ -1,0 +1,19 @@
+name: Hỏi cách dùng
+description: Chưa rõ một tính năng dùng thế nào
+title: "[Hỏi] "
+labels: ["question"]
+body:
+  - type: input
+    id: tinh-nang
+    attributes:
+      label: Tính năng
+      placeholder: "Ví dụ: Sửa xưng hô và ngôi ba hàng loạt"
+    validations:
+      required: false
+  - type: textarea
+    id: cau-hoi
+    attributes:
+      label: Câu hỏi
+      description: Bạn muốn làm gì, đã thử những gì? Phiếu này công khai, đừng dán thông tin riêng.
+    validations:
+      required: true

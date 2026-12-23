@@ -1,0 +1,25 @@
+name: Đề xuất
+description: Xin thêm hoặc đổi một tính năng
+title: "[Đề xuất] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: van-de
+    attributes:
+      label: Bạn đang vướng ở đâu khi dịch?
+      description: Kể việc bạn đang làm và chỗ mất công nhất.
+    validations:
+      required: true
+  - type: textarea
+    id: mong-muon
+    attributes:
+      label: Bạn muốn app làm gì?
+    validations:
+      required: true
+  - type: input
+    id: tinh-nang
+    attributes:
+      label: Liên quan tới tính năng nào?
+      placeholder: "Ví dụ: Tìm và thay"
+    validations:
+      required: false
